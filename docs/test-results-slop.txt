@@ -1,0 +1,106 @@
+test_01_valid_booking_is_saved (test_contract.AiSlopVersion.test_01_valid_booking_is_saved) ... ok
+test_02_tutor_cannot_be_double_booked (test_contract.AiSlopVersion.test_02_tutor_cannot_be_double_booked) ... FAIL
+test_03_past_dates_are_refused (test_contract.AiSlopVersion.test_03_past_dates_are_refused) ... FAIL
+test_04_missing_topic_is_refused (test_contract.AiSlopVersion.test_04_missing_topic_is_refused) ... FAIL
+test_05_sundays_are_refused (test_contract.AiSlopVersion.test_05_sundays_are_refused) ... FAIL
+test_06_impossible_logged_time_is_refused (test_contract.AiSlopVersion.test_06_impossible_logged_time_is_refused) ... FAIL
+test_07_hours_count_only_after_the_tutee_confirms (test_contract.AiSlopVersion.test_07_hours_count_only_after_the_tutee_confirms) ... FAIL
+test_08_must_be_logged_in_to_book (test_contract.AiSlopVersion.test_08_must_be_logged_in_to_book) ... FAIL
+test_09_cannot_delete_someone_elses_booking (test_contract.AiSlopVersion.test_09_cannot_delete_someone_elses_booking) ... FAIL
+test_10_errors_use_one_json_format_with_a_4xx_code (test_contract.AiSlopVersion.test_10_errors_use_one_json_format_with_a_4xx_code) ... FAIL
+test_01_valid_booking_is_saved (test_contract.EngineeredPeerHours.test_01_valid_booking_is_saved) ... ok
+test_02_tutor_cannot_be_double_booked (test_contract.EngineeredPeerHours.test_02_tutor_cannot_be_double_booked) ... ok
+test_03_past_dates_are_refused (test_contract.EngineeredPeerHours.test_03_past_dates_are_refused) ... ok
+test_04_missing_topic_is_refused (test_contract.EngineeredPeerHours.test_04_missing_topic_is_refused) ... ok
+test_05_sundays_are_refused (test_contract.EngineeredPeerHours.test_05_sundays_are_refused) ... ok
+test_06_impossible_logged_time_is_refused (test_contract.EngineeredPeerHours.test_06_impossible_logged_time_is_refused) ... ok
+test_07_hours_count_only_after_the_tutee_confirms (test_contract.EngineeredPeerHours.test_07_hours_count_only_after_the_tutee_confirms) ... ok
+test_08_must_be_logged_in_to_book (test_contract.EngineeredPeerHours.test_08_must_be_logged_in_to_book) ... ok
+test_09_cannot_delete_someone_elses_booking (test_contract.EngineeredPeerHours.test_09_cannot_delete_someone_elses_booking) ... ok
+test_10_errors_use_one_json_format_with_a_4xx_code (test_contract.EngineeredPeerHours.test_10_errors_use_one_json_format_with_a_4xx_code) ... ok
+
+======================================================================
+FAIL: test_02_tutor_cannot_be_double_booked (test_contract.AiSlopVersion.test_02_tutor_cannot_be_double_booked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 38, in test_02_tutor_cannot_be_double_booked
+    self.assertEqual(response.status_code, 409)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 409
+
+======================================================================
+FAIL: test_03_past_dates_are_refused (test_contract.AiSlopVersion.test_03_past_dates_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 41, in test_03_past_dates_are_refused
+    self.assertEqual(self.book(day=today() - timedelta(days=2)).status_code, 400)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 400
+
+======================================================================
+FAIL: test_04_missing_topic_is_refused (test_contract.AiSlopVersion.test_04_missing_topic_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 44, in test_04_missing_topic_is_refused
+    self.assertEqual(self.book(topic="").status_code, 400)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 400
+
+======================================================================
+FAIL: test_05_sundays_are_refused (test_contract.AiSlopVersion.test_05_sundays_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 47, in test_05_sundays_are_refused
+    self.assertEqual(self.book(day=next_sunday()).status_code, 400)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 400
+
+======================================================================
+FAIL: test_06_impossible_logged_time_is_refused (test_contract.AiSlopVersion.test_06_impossible_logged_time_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 51, in test_06_impossible_logged_time_is_refused
+    self.assertEqual(self.log(session_id, 1000).status_code, 400)  # 16+ hours for one session
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 400
+
+======================================================================
+FAIL: test_07_hours_count_only_after_the_tutee_confirms (test_contract.AiSlopVersion.test_07_hours_count_only_after_the_tutee_confirms)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 56, in test_07_hours_count_only_after_the_tutee_confirms
+    self.assertEqual(self.counted_minutes(), 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 60 != 0
+
+======================================================================
+FAIL: test_08_must_be_logged_in_to_book (test_contract.AiSlopVersion.test_08_must_be_logged_in_to_book)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 59, in test_08_must_be_logged_in_to_book
+    self.assertEqual(self.book(as_user=None).status_code, 401)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 401
+
+======================================================================
+FAIL: test_09_cannot_delete_someone_elses_booking (test_contract.AiSlopVersion.test_09_cannot_delete_someone_elses_booking)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 65, in test_09_cannot_delete_someone_elses_booking
+    self.assertIn(response.status_code, (403, 404))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 not found in (403, 404)
+
+======================================================================
+FAIL: test_10_errors_use_one_json_format_with_a_4xx_code (test_contract.AiSlopVersion.test_10_errors_use_one_json_format_with_a_4xx_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../peerhours/ai-slop/test_contract.py", line 70, in test_10_errors_use_one_json_format_with_a_4xx_code
+    self.assertGreaterEqual(response.status_code, 400)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 not greater than or equal to 400
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.749s
+
+FAILED (failures=9)

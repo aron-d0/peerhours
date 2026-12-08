@@ -209,6 +209,7 @@ textarea { min-height: 5.5rem; resize: vertical; }
 [role="tabpanel"][hidden] { display: none; }
 
 /* Tutor match cards */
+#matches:not(:empty) { margin-top: 1.5rem; }
 .match { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; }
 .match + .match { margin-top: 0.85rem; }
 .score { text-align: center; min-width: 4.5rem; }
