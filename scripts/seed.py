@@ -25,10 +25,12 @@ from services.holidays import holidays_for
 from services.timeutil import today
 
 DEMO_PASSWORDS = {"tutee": "tutee1234", "tutor": "tutor1234", "coordinator": "coord1234"}
+# The three demo log-ins carry the usual Filipino placeholder names, so nobody
+# mistakes them for a real student. No generated account reuses them.
 DEMO_ACCOUNTS = (
-    ("tutee", "Bea Villanueva", "tutee@peerhours.test", "BS Information Technology", 1),
-    ("tutor", "Paolo Mendoza", "tutor@peerhours.test", "BS Computer Science", 4),
-    ("coordinator", "Liza Ocampo", "coordinator@peerhours.test", "Student Services Office", None),
+    ("tutee", "Juan Dela Cruz", "tutee@peerhours.test", "BS Information Technology", 1),
+    ("tutor", "Maria Santos", "tutor@peerhours.test", "BS Computer Science", 4),
+    ("coordinator", "Pedro Reyes", "coordinator@peerhours.test", "Student Services Office", None),
 )
 
 # (code, title, prerequisite code)

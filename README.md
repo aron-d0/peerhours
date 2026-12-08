@@ -314,11 +314,13 @@ erDiagram
 
 **Test log-ins** (sample accounts only):
 
-| Role | E-mail | Password |
-| --- | --- | --- |
-| Tutee | `tutee@peerhours.test` | `tutee1234` |
-| Tutor | `tutor@peerhours.test` | `tutor1234` |
-| Coordinator | `coordinator@peerhours.test` | `coord1234` |
+| Role | Name (placeholder) | E-mail | Password |
+| --- | --- | --- | --- |
+| Tutee | Juan Dela Cruz | `tutee@peerhours.test` | `tutee1234` |
+| Tutor | Maria Santos | `tutor@peerhours.test` | `tutor1234` |
+| Coordinator | Pedro Reyes | `coordinator@peerhours.test` | `coord1234` |
+
+The log-in page has a one-click button for each of these three.
 
 Every other sample account uses the same password as its role (e.g. `mae.rivera@peerhours.test` / `tutor1234`).
 
@@ -328,7 +330,7 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **158 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **159 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
@@ -380,7 +382,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 158 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 159 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

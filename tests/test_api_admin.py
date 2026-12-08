@@ -138,6 +138,16 @@ class SeedTests(AppTestCase):
                 WHERE a.status IN ('pending','scheduled','logged','confirmed','disputed') AND b.status IN ('pending','scheduled','logged','confirmed','disputed')"""
         ).fetchone()[0]
         self.assertEqual(clashes, 0)
+
+    def test_demo_log_ins_use_placeholder_names_no_one_else_has(self):
+        from scripts.seed import DEMO_ACCOUNTS, seed
+
+        seed(self.conn, run_import=False)
+        for _role, name, email, *_rest in DEMO_ACCOUNTS:
+            rows = self.conn.execute("SELECT email FROM users WHERE full_name = ?", (name,)).fetchall()
+            self.assertEqual([row[0] for row in rows], [email], name)
+        names = {name for _role, name, *_rest in DEMO_ACCOUNTS}
+        self.assertEqual(names, {"Juan Dela Cruz", "Maria Santos", "Pedro Reyes"})
         self.assertTrue(self.conn.execute("SELECT password_hash FROM users LIMIT 1").fetchone()[0].startswith("scrypt:"))
         # Every e-mail uses the reserved test domain: no real person's address.
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@peerhours.test'").fetchone()[0], 0)
