@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block content %}
+<section class="page auth">
+  <span class="eyebrow">Error {{ status }}</span>
+  <h1>{% if status == 404 %}Not in this notebook.{% elif status == 403 %}That page isn't for your account.{% elif status == 500 %}Our mistake.{% else %}Something's off.{% endif %}</h1>
+  <p>{{ message }}</p>
+  <div class="actions">
+    <a class="btn" href="{{ current_user.home_path() if current_user else '/' }}">{{ 'Back to your dashboard' if current_user else 'Go to the home page' }}</a>
+  </div>
+</section>
+{% endblock %}

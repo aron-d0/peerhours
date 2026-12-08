@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Find a peer tutor{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">Student services · peer tutoring</span>
+    <h1>Get help from a classmate who's <span class="hl">been there</span>. Tutors, get credit for every hour.</h1>
+    <p class="lead">PeerHours matches you with a peer tutor by subject and free time, books the session, and logs the tutor's service hours. No more paper logbook.</p>
+    <div class="actions">
+      {% if current_user %}
+        <a class="btn" href="{{ current_user.home_path() }}">Go to your dashboard</a>
+      {% else %}
+        <a class="btn" href="/register?role=tutee">I need a tutor</a>
+        <a class="btn secondary" href="/register?role=tutor">I want to tutor</a>
+        <a href="/login">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="page">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Pick the subject, a date and a time.</li>
+      <li>See tutors ranked by subject, free time and workload.</li>
+      <li>The tutor accepts; you both get a notice.</li>
+      <li>After the session the tutor logs the time.</li>
+      <li>You confirm it, and it counts toward the tutor's certificate.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="grid grid-3" aria-label="PeerHours in numbers">
+  <div class="card stat"><strong>{{ counts.get('tutor', 0) }}</strong><span>peer tutors</span></div>
+  <div class="card stat"><strong>{{ subject_count }}</strong><span>subjects covered</span></div>
+  <div class="card stat"><strong>{{ total_hours }} h</strong><span>confirmed service hours</span></div>
+</section>
+
+<section class="card index-card" aria-labelledby="holidays-title" id="holidays" data-year="">
+  <h2 id="holidays-title">No sessions on these days</h2>
+  <p class="muted small">Campus is closed on Philippine public holidays, so PeerHours won't book sessions on them. Live from the Nager.Date holiday API.</p>
+  <div data-holidays><p class="loading">Loading the holiday calendar…</p></div>
+</section>
+{% endblock %}

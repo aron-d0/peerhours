@@ -1,0 +1,223 @@
+// Coordinator dashboard: hours, certificates, disputes, requests, subjects, users, outbox.
+document.addEventListener("DOMContentLoaded", function () {
+  "use strict";
+  PH.initTabs(document.querySelector(".tabs"));
+  const $ = function (sel) { return document.querySelector(sel); };
+
+  function table(headers, rows, caption) {
+    return PH.el("div", { className: "table-wrap" }, [PH.el("table", {}, [
+      PH.el("caption", { className: "sr-only", text: caption }),
+      PH.el("thead", {}, [PH.el("tr", {}, headers.map(function (h) { return PH.el("th", { className: h.num ? "num" : "", text: h.label || h }); }))]),
+      PH.el("tbody", {}, rows),
+    ])]);
+  }
+  function tierBadge(tier) {
+    return tier ? PH.el("span", { className: "badge tier-" + tier.toLowerCase(), text: tier }) : PH.el("span", { className: "muted", text: "—" });
+  }
+  function fail(box, error) { PHRequests.showLoadError(box, error); }
+
+  // ---- Hours -------------------------------------------------------------------
+  async function loadHours() {
+    const box = $("#panel-hours");
+    try {
+      const data = await PH.api("/hours");
+      const total = data.tutors.reduce(function (sum, t) { return sum + t.minutes; }, 0);
+      box.innerHTML = "";
+      box.append(PH.el("div", { className: "stat-row" }, [
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: Math.floor(total / 60) + " h" }), PH.el("span", { text: "confirmed, all tutors" })]),
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.tutors.length) }), PH.el("span", { text: "active tutors" })]),
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.tutors.filter(function (t) { return t.tier; }).length) }), PH.el("span", { text: "with a certificate" })]),
+      ]));
+      box.append(table(["Tutor", { label: "Confirmed", num: true }, { label: "Sessions", num: true }, { label: "Waiting", num: true }, "Tier", "Next"], data.tutors.map(function (t) {
+        return PH.el("tr", {}, [
+          PH.el("td", { text: t.full_name }),
+          PH.el("td", { className: "num mono", text: t.display }),
+          PH.el("td", { className: "num mono", text: String(t.sessions) }),
+          PH.el("td", { className: "num mono", text: t.pending_minutes ? Math.floor(t.pending_minutes / 60) + " h " + String(t.pending_minutes % 60).padStart(2, "0") + " min" : "—" }),
+          PH.el("td", {}, [tierBadge(t.tier)]),
+          PH.el("td", { className: "small", text: t.next_tier ? Math.ceil(t.minutes_to_next_tier / 60) + " h to " + t.next_tier : "Top tier" }),
+        ]);
+      }), "Service hours per tutor"));
+    } catch (error) { fail(box, error); }
+  }
+
+  // ---- Certificates --------------------------------------------------------------
+  async function loadCerts() {
+    const box = $("#panel-certs");
+    box.innerHTML = "";
+    box.append(PH.el("p", { className: "loading", text: "Loading…" }));
+    try {
+      const data = await PH.api("/certificates");
+      box.innerHTML = "";
+      box.append(PH.el("p", { className: "muted", text: "Tiers: Bronze 20 h, Silver 40 h, Gold 80 h of confirmed service. Open a certificate to print it." }));
+      data.tiers.forEach(function (tier) {
+        box.append(PH.el("h3", {}, [tierBadge(tier.tier), document.createTextNode("  " + tier.hours + "+ hours · " + tier.tutors.length + " tutor(s)")]));
+        if (!tier.tutors.length) { box.append(PH.el("p", { className: "empty", text: "No one yet." })); return; }
+        box.append(table(["Tutor", { label: "Hours", num: true }, "Certificate"], tier.tutors.map(function (t) {
+          return PH.el("tr", {}, [PH.el("td", { text: t.full_name }), PH.el("td", { className: "num mono", text: t.display }), PH.el("td", {}, [PH.el("a", { href: "/certificate/" + t.tutor_id, text: "Open / print" })])]);
+        }), tier.tier + " certificates"));
+      });
+    } catch (error) { fail(box, error); }
+  }
+
+  // ---- Disputes and all requests ---------------------------------------------------
+  async function loadDisputes() {
+    const box = $("#panel-disputes");
+    try {
+      const data = await PH.api("/requests?status=disputed");
+      PHRequests.renderList(box, data.requests, "coordinator", { reload: reloadWork }, "No disputed hours right now.");
+      $("[data-count-disputes]").textContent = data.requests.length ? "(" + data.requests.length + ")" : "";
+    } catch (error) { fail(box, error); }
+  }
+  async function loadAll() {
+    const box = $("[data-all-requests]");
+    const status = $("#status-filter").value;
+    box.innerHTML = "";
+    box.append(PH.el("p", { className: "loading", text: "Loading…" }));
+    try {
+      const data = await PH.api("/requests" + (status ? "?status=" + encodeURIComponent(status) : ""));
+      PHRequests.renderList(box, data.requests, "coordinator", { reload: reloadWork }, "No requests with this status.");
+    } catch (error) { fail(box, error); }
+  }
+  function reloadWork() { loadDisputes(); loadAll(); loadHours(); }
+  $("#status-filter").addEventListener("change", loadAll);
+
+  // ---- Subjects ------------------------------------------------------------------
+  const subjectForm = $("#subject-form");
+  let editingSubject = null;
+  async function loadSubjects() {
+    const box = $("[data-subject-table]");
+    try {
+      const data = await PH.api("/subjects");
+      const select = subjectForm.elements.prerequisite_id;
+      const keep = select.value;
+      select.innerHTML = "";
+      select.append(PH.el("option", { value: "", text: "None" }));
+      data.subjects.forEach(function (s) { select.append(PH.el("option", { value: String(s.id), text: s.code + " · " + s.title })); });
+      select.value = keep;
+      box.innerHTML = "";
+      box.append(table(["Code", "Title", "Requires (nearest first)", { label: "Tutors", num: true }, ""], data.subjects.map(function (s) {
+        const edit = PH.el("button", { type: "button", className: "btn small secondary", text: "Edit" });
+        edit.addEventListener("click", function () { startEdit(s); });
+        const del = PH.el("button", { type: "button", className: "btn small secondary", text: "Delete" });
+        del.addEventListener("click", function () { removeSubject(s, del); });
+        return PH.el("tr", {}, [
+          PH.el("td", { className: "mono", text: s.code }), PH.el("td", { text: s.title }),
+          PH.el("td", { className: "mono small", text: s.chain.length ? s.chain.join(" ← ") : "—" }),
+          PH.el("td", { className: "num mono", text: String(s.tutor_count) }),
+          PH.el("td", {}, [PH.el("div", { className: "actions" }, [edit, del])]),
+        ]);
+      }), "Subjects"));
+    } catch (error) { fail(box, error); }
+  }
+  function startEdit(s) {
+    editingSubject = s;
+    PH.clearErrors(subjectForm);
+    subjectForm.elements.code.value = s.code;
+    subjectForm.elements.title.value = s.title;
+    subjectForm.elements.prerequisite_id.value = s.prerequisite_id ? String(s.prerequisite_id) : "";
+    $("[data-subject-form-title]").textContent = "Edit " + s.code;
+    $("[data-cancel-edit]").hidden = false;
+    subjectForm.elements.code.focus();
+  }
+  function stopEdit() {
+    editingSubject = null;
+    subjectForm.reset();
+    $("[data-subject-form-title]").textContent = "Add a subject";
+    $("[data-cancel-edit]").hidden = true;
+  }
+  $("[data-cancel-edit]").addEventListener("click", stopEdit);
+  subjectForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    PH.busy(subjectForm.querySelector("[type=submit]"), async function () {
+      PH.clearErrors(subjectForm);
+      const body = PH.formToObject(subjectForm);
+      body.prerequisite_id = body.prerequisite_id ? Number(body.prerequisite_id) : null;
+      try {
+        if (editingSubject) {
+          await PH.api("/subjects/" + editingSubject.id, { method: "PUT", body: body });
+          PH.toast(body.code.toUpperCase() + " updated.");
+        } else {
+          await PH.api("/subjects", { method: "POST", body: body });
+          PH.toast(body.code.toUpperCase() + " added.");
+        }
+        stopEdit();
+        loadSubjects();
+      } catch (error) { PH.showErrors(subjectForm, error); }
+    });
+  });
+  async function removeSubject(s, button) {
+    const ok = await PH.confirmDialog({ title: "Delete " + s.code + "?", body: "Tutors lose it from their list. Subjects used by any session can't be deleted.", confirmLabel: "Delete", danger: true });
+    if (!ok) return;
+    PH.busy(button, async function () {
+      try {
+        await PH.api("/subjects/" + s.id, { method: "DELETE" });
+        PH.toast(s.code + " deleted.");
+        loadSubjects();
+      } catch (error) { PH.toast(error.message, "error"); }
+    });
+  }
+
+  // ---- Users -----------------------------------------------------------------------
+  let searchTimer = null;
+  async function loadUsers() {
+    const box = $("[data-users]");
+    const params = new URLSearchParams();
+    if ($("#role-filter").value) params.set("role", $("#role-filter").value);
+    if ($("#user-search").value.trim()) params.set("q", $("#user-search").value.trim());
+    try {
+      const data = await PH.api("/users?" + params.toString());
+      $("[data-role-counts]").textContent = "Accounts: " + Object.entries(data.counts).map(function ([r, n]) { return n + " " + r + "s"; }).join(", ") + ".";
+      box.innerHTML = "";
+      box.append(table(["Name", "E-mail", "Role", "Program / office", "Status", ""], data.users.map(function (u) {
+        const toggle = PH.el("button", { type: "button", className: "btn small secondary", text: u.is_active ? "Deactivate" : "Reactivate" });
+        toggle.addEventListener("click", function () { toggleUser(u, toggle); });
+        return PH.el("tr", {}, [
+          PH.el("td", { text: u.full_name }), PH.el("td", { className: "mono small", text: u.email }), PH.el("td", { text: u.role }),
+          PH.el("td", { className: "small", text: u.program + (u.year_level ? ", year " + u.year_level : "") }),
+          PH.el("td", {}, [PH.el("span", { className: "badge " + (u.is_active ? "confirmed" : "cancelled"), text: u.is_active ? "active" : "inactive" })]),
+          PH.el("td", {}, [toggle]),
+        ]);
+      }), "User accounts"));
+    } catch (error) { fail(box, error); }
+  }
+  async function toggleUser(u, button) {
+    const ok = await PH.confirmDialog({
+      title: (u.is_active ? "Deactivate " : "Reactivate ") + u.full_name + "?",
+      body: u.is_active ? "They are logged out at once and can't log in until reactivated. Their records stay." : "They will be able to log in again.",
+      confirmLabel: u.is_active ? "Deactivate" : "Reactivate", danger: u.is_active,
+    });
+    if (!ok) return;
+    PH.busy(button, async function () {
+      try {
+        await PH.api("/users/" + u.id, { method: "PUT", body: { full_name: u.full_name, program: u.program, year_level: u.year_level, is_active: !u.is_active } });
+        PH.toast(u.full_name + (u.is_active ? " deactivated." : " reactivated."));
+        loadUsers();
+      } catch (error) { PH.toast(error.message, "error"); }
+    });
+  }
+  $("#role-filter").addEventListener("change", loadUsers);
+  $("#user-search").addEventListener("input", function () { clearTimeout(searchTimer); searchTimer = setTimeout(loadUsers, 250); });
+
+  // ---- Outbox ------------------------------------------------------------------------
+  async function loadOutbox() {
+    const box = $("[data-outbox]");
+    try {
+      const data = await PH.api("/outbox");
+      box.innerHTML = "";
+      if (!data.messages.length) { box.append(PH.el("p", { className: "empty", text: "No notices yet. They appear when tutees request, tutors answer, or hours are logged." })); return; }
+      box.append(table(["When", "To", "Subject", "Message"], data.messages.map(function (m) {
+        return PH.el("tr", {}, [PH.el("td", { className: "mono small", text: m.created_at }), PH.el("td", { className: "mono small", text: m.to_email }), PH.el("td", { text: m.subject }), PH.el("td", { className: "small", text: m.body })]);
+      }), "Simulated e-mail outbox"));
+    } catch (error) { fail(box, error); }
+  }
+
+  // Load what's visible now; the rest when its tab opens.
+  const loaders = { "tab-certs": loadCerts, "tab-requests": loadAll, "tab-subjects": loadSubjects, "tab-users": loadUsers, "tab-outbox": loadOutbox, "tab-disputes": loadDisputes, "tab-hours": loadHours };
+  document.querySelector(".tabs").addEventListener("tab:shown", function (event) {
+    const load = loaders[event.target.id];
+    if (load) load();
+  });
+  loadHours();
+  loadDisputes();
+});

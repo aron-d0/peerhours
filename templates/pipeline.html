@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Processing pipeline{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pipeline.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Processing pipeline</span>
+    <h1>Paper logbook → service hours</h1>
+    <p>Tutors' hours used to be written in a paper logbook. This pipeline imports the typed-up pages (<code>data/raw/paper_session_logs.csv</code>), refuses bad rows with a reason, and updates every tutor's hours.</p>
+  </div>
+  {% if current_user and current_user.can('pipeline.run') %}
+    <button class="btn" type="button" data-run-pipeline>Run the pipeline now</button>
+  {% endif %}
+</div>
+
+{% if run %}
+<section aria-labelledby="last-run-title">
+  <h2 id="last-run-title">Last run <span class="mono small muted">#{{ run.id }} · {{ run.started_at.replace('T', ' ') }}</span></h2>
+  <p>
+    <span class="badge {{ 'confirmed' if run.status == 'done' else 'disputed' }}">{{ run.status|upper }}</span>
+    <span class="mono">{{ run.records_in }} rows in → {{ run.records_out }} stored · {{ run.rejected }} rejected · {{ run.duration_ms }} ms</span>
+  </p>
+  <p class="small muted">{{ run.message }}</p>
+  <ol class="flow" aria-label="Pipeline stages with the last run's results">
+    {% for stage in run.stages %}
+    <li class="{{ stage.status }}">
+      <span class="n">{{ stage.position }} · <span class="status">{{ stage.status }}</span></span>
+      <h3>{{ stage.stage }}</h3>
+      <p class="small">{{ stage.description }}</p>
+      <p class="counts">in {{ stage.records_in }} → out {{ stage.records_out }}{% if stage.errors %}<br><span class="muted">rejected {{ stage.errors }}</span>{% endif %}<br>{{ stage.duration_ms }} ms</p>
+      {% if stage.message %}<p class="small muted">{{ stage.message }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="rejected-title">
+  <h2 id="rejected-title">Rejected rows ({{ run.rejections|length }})</h2>
+  {% if run.rejections %}
+  <div class="table-wrap"><table>
+    <thead><tr><th class="num">CSV row</th><th>Stage</th><th>Reason</th></tr></thead>
+    <tbody>{% for r in run.rejections %}<tr><td class="num mono">{{ r.row_number }}</td><td>{{ r.stage }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Every row passed.</p>{% endif %}
+</section>
+{% else %}
+<ol class="flow" aria-label="Pipeline stages">
+  {% for stage in stages %}<li class="pending"><span class="n">{{ loop.index }} · <span class="status">not run</span></span><h3>{{ stage.name }}</h3><p class="small">{{ stage.description }}</p></li>{% endfor %}
+</ol>
+<p class="empty">The pipeline hasn't run yet. In a terminal: <code>python -m pipeline.run</code></p>
+{% endif %}
+
+<section class="card" aria-labelledby="cli-title">
+  <h2 id="cli-title">Run it from a terminal</h2>
+  <p><code>python -m pipeline.run</code> runs the same six stages and prints this table. Running it twice is safe: already-imported rows are skipped, never counted twice.</p>
+</section>
+{% endblock %}

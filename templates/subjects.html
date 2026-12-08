@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Catalog</span>
+    <h1>Subjects with peer tutors</h1>
+    <p>A tutor of a later course can also tutor the courses it requires, so “Requires” chains widen who can help you.</p>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <caption class="sr-only">Subjects, their prerequisite chains and number of tutors</caption>
+    <thead><tr><th>Code</th><th>Title</th><th>Requires (nearest first)</th><th class="num">Tutors</th></tr></thead>
+    <tbody>
+      {% for s in subjects %}
+      <tr><td class="mono">{{ s.code }}</td><td>{{ s.title }}</td><td class="mono small">{{ s.chain|join(' ← ') if s.chain else '—' }}</td><td class="num mono">{{ s.tutor_count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

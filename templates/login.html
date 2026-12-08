@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="page auth">
+  <h1>Log in</h1>
+  <form id="login-form" novalidate data-next="{{ next_path }}">
+    <p class="form-error" role="alert"></p>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" required maxlength="120">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Log in</button>
+      <a href="/register">New here? Sign up</a>
+    </div>
+  </form>
+</section>
+<aside class="card auth demo-logins" aria-labelledby="demo-title">
+  <h2 id="demo-title">Sample accounts</h2>
+  <p class="muted">All sample data is made up.</p>
+  <table>
+    <thead><tr><th>Role</th><th>E-mail</th><th>Password</th></tr></thead>
+    <tbody>
+      <tr><td>Tutee</td><td><code>tutee@peerhours.test</code></td><td><code>tutee1234</code></td></tr>
+      <tr><td>Tutor</td><td><code>tutor@peerhours.test</code></td><td><code>tutor1234</code></td></tr>
+      <tr><td>Coordinator</td><td><code>coordinator@peerhours.test</code></td><td><code>coord1234</code></td></tr>
+    </tbody>
+  </table>
+</aside>
+{% endblock %}

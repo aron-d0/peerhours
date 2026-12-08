@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PeerHours{% endblock %} · PeerHours</title>
+  <meta name="description" content="PeerHours matches students who need help with peer tutors and keeps an honest log of tutors' service hours.">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/schibsted-grotesk.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/source-sans-3.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>PeerHours<small>peer tutoring</small></a>
+      <nav class="nav" aria-label="Main">
+        {% if current_user %}
+          <a href="{{ current_user.home_path() }}" {% if request.path == current_user.home_path() %}aria-current="page"{% endif %}>Dashboard</a>
+          <a href="/subjects" {% if request.path == '/subjects' %}aria-current="page"{% endif %}>Subjects</a>
+          <a href="/pipeline" {% if request.path == '/pipeline' %}aria-current="page"{% endif %}>Pipeline</a>
+          <span class="who">{{ current_user.full_name }} · {{ current_user.role }}</span>
+          <button type="button" class="btn small secondary linklike" data-logout>Log out</button>
+        {% else %}
+          <a href="/subjects" {% if request.path == '/subjects' %}aria-current="page"{% endif %}>Subjects</a>
+          <a href="/login" {% if request.path == '/login' %}aria-current="page"{% endif %}>Log in</a>
+          <a href="/register" {% if request.path == '/register' %}aria-current="page"{% endif %}>Sign up</a>
+        {% endif %}
+        <button type="button" class="theme-toggle" aria-label="Switch theme">☾</button>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>PeerHours · student services peer tutoring</span>
+      <nav aria-label="About this system">
+        <a href="/pipeline">Pipeline</a>
+        <a href="/architecture">Architecture</a>
+        <a href="/compare">AI slop vs. engineered</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

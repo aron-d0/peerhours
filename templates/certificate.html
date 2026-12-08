@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Certificate · {{ summary.full_name }}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/certificate.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="actions no-print"><a href="/coordinator">← Back</a><button class="btn small" type="button" data-print>Print</button></div>
+<article class="certificate">
+  <span class="eyebrow">Student services · peer tutoring program</span>
+  <h1>Certificate of Service</h1>
+  <p>This certifies that</p>
+  <p class="name">{{ summary.full_name }}</p>
+  <p>has completed <strong class="mono">{{ summary.hours }} hours {{ summary.leftover_minutes }} minutes</strong> of confirmed peer tutoring service in {{ summary.sessions }} sessions,</p>
+  <p>earning the <span class="badge tier-{{ summary.tier|lower }}">{{ summary.tier }}</span> tier of recognition.</p>
+  <p class="muted small mono">Issued {{ issued.strftime('%B %d, %Y') }} · PeerHours record #{{ summary.tutor_id }}</p>
+</article>
+{% endblock %}

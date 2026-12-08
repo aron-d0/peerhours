@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Tutor dashboard{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/requests.js') }}" defer></script><script src="{{ url_for('static', filename='js/tutor.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Peer tutor</span>
+    <h1>Hi, {{ current_user._first_name }}.</h1>
+    <p>Answer requests, log your sessions, and watch your hours add up.</p>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="hours-title" id="hours-card">
+  <h2 id="hours-title">Your service hours</h2>
+  <div data-hours><p class="loading">Loading your hours…</p></div>
+</section>
+
+<div class="tabs" role="tablist" aria-label="Tutor tools">
+  <button role="tab" id="tab-requests" aria-controls="panel-requests" aria-selected="true">Requests <span data-count-pending></span></button>
+  <button role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false" tabindex="-1">Schedule</button>
+  <button role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Hours log</button>
+  <button role="tab" id="tab-profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1">Subjects &amp; free times</button>
+</div>
+<div role="tabpanel" id="panel-requests" aria-labelledby="tab-requests" class="card"><p class="loading">Loading…</p></div>
+<div role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule" class="card" hidden></div>
+<div role="tabpanel" id="panel-log" aria-labelledby="tab-log" class="card" hidden></div>
+<div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" class="card" hidden>
+  <form id="profile-form" novalidate>
+    <p class="form-error" role="alert"></p>
+    <div class="field"><label for="bio">About you (shown to tutees)</label><textarea id="bio" name="bio" maxlength="300" data-count></textarea></div>
+    <fieldset class="field" data-field="subject_ids">
+      <legend>Subjects you can tutor</legend>
+      <p class="hint">You'll also be matched for their prerequisites (e.g. tutoring Data Structures covers Programming 1 and 2).</p>
+      <div class="check-list" data-subjects><p class="loading">Loading…</p></div>
+    </fieldset>
+    <fieldset class="field" data-field="availability">
+      <legend>Weekly free times</legend>
+      <div data-windows></div>
+      <button type="button" class="btn small secondary" data-add-window>+ Add a time block</button>
+    </fieldset>
+    <button class="btn" type="submit">Save profile</button>
+  </form>
+</div>
+
+<dialog id="log-dialog" aria-labelledby="log-title">
+  <h2 id="log-title">Log session hours</h2>
+  <form id="log-form" novalidate>
+    <p class="form-error" role="alert"></p>
+    <p data-log-summary class="muted"></p>
+    <div class="field"><label for="log-minutes">Actual length (minutes)</label><input id="log-minutes" name="minutes" type="number" min="15" step="5" required inputmode="numeric"></div>
+    <div class="field"><label for="log-notes">What you covered (optional)</label><textarea id="log-notes" name="notes" maxlength="300"></textarea></div>
+    <p class="hint small muted">The tutee confirms this before it counts toward your hours.</p>
+    <div class="actions"><button class="btn" type="submit">Log hours</button><button class="btn secondary" type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+{% endblock %}

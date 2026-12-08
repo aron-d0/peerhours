@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="page auth">
+  <h1>Create your account</h1>
+  <form id="register-form" novalidate>
+    <p class="form-error" role="alert"></p>
+    <fieldset class="field" data-field="role">
+      <legend>I want to…</legend>
+      <div class="role-pick">
+        <label><input type="radio" name="role" value="tutee" {% if role != 'tutor' %}checked{% endif %}> <span><strong>Get help</strong><br><span class="small muted">Request sessions with peer tutors</span></span></label>
+        <label><input type="radio" name="role" value="tutor" {% if role == 'tutor' %}checked{% endif %}> <span><strong>Tutor</strong><br><span class="small muted">Help others and earn service hours</span></span></label>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" autocomplete="name" required maxlength="80">
+    </div>
+    <div class="field">
+      <label for="reg-email">School e-mail</label>
+      <input id="reg-email" name="email" type="email" autocomplete="email" required maxlength="120">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="program">Program</label>
+        <input id="program" name="program" required maxlength="60" placeholder="BS Information Technology" list="programs">
+        <datalist id="programs">
+          <option value="BS Information Technology"><option value="BS Computer Science"><option value="BS Civil Engineering">
+          <option value="BS Accountancy"><option value="BS Secondary Education (Math)"><option value="BS Nursing"><option value="BS Biology">
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="year_level">Year level</label>
+        <select id="year_level" name="year_level" required>
+          <option value="">Choose…</option>
+          <option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option><option value="4">4th year</option><option value="5">5th year</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="reg-password">Password</label>
+      <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+      <span class="hint">At least 8 characters.</span>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Create account</button>
+      <a href="/login">I already have an account</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

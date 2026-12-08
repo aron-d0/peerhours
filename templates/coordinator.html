@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Coordinator{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/requests.js') }}" defer></script><script src="{{ url_for('static', filename='js/coordinator.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Student services coordinator</span>
+    <h1>Service hours overview</h1>
+    <p>Tutors' confirmed hours, certificates, disputes and the subject list.</p>
+  </div>
+  <a class="btn secondary" href="/pipeline">Import paper logs</a>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Coordinator tools">
+  <button role="tab" id="tab-hours" aria-controls="panel-hours" aria-selected="true">Hours</button>
+  <button role="tab" id="tab-certs" aria-controls="panel-certs" aria-selected="false" tabindex="-1">Certificates</button>
+  <button role="tab" id="tab-disputes" aria-controls="panel-disputes" aria-selected="false" tabindex="-1">Disputes <span data-count-disputes></span></button>
+  <button role="tab" id="tab-requests" aria-controls="panel-requests" aria-selected="false" tabindex="-1">All requests</button>
+  <button role="tab" id="tab-subjects" aria-controls="panel-subjects" aria-selected="false" tabindex="-1">Subjects</button>
+  <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" tabindex="-1">Users</button>
+  <button role="tab" id="tab-outbox" aria-controls="panel-outbox" aria-selected="false" tabindex="-1">Outbox</button>
+</div>
+
+<div role="tabpanel" id="panel-hours" aria-labelledby="tab-hours" class="card"><p class="loading">Loading…</p></div>
+<div role="tabpanel" id="panel-certs" aria-labelledby="tab-certs" class="card" hidden></div>
+<div role="tabpanel" id="panel-disputes" aria-labelledby="tab-disputes" class="card" hidden></div>
+<div role="tabpanel" id="panel-requests" aria-labelledby="tab-requests" class="card" hidden>
+  <div class="field-row">
+    <div class="field"><label for="status-filter">Status</label>
+      <select id="status-filter"><option value="">All</option><option value="pending">Waiting for tutor</option><option value="scheduled">Scheduled</option><option value="logged">Hours logged</option><option value="confirmed">Confirmed</option><option value="disputed">Disputed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option><option value="no_show">No-show</option><option value="voided">Voided</option></select>
+    </div>
+  </div>
+  <div data-all-requests></div>
+</div>
+<div role="tabpanel" id="panel-subjects" aria-labelledby="tab-subjects" class="card" hidden>
+  <form id="subject-form" novalidate>
+    <h2 data-subject-form-title>Add a subject</h2>
+    <p class="form-error" role="alert"></p>
+    <div class="field-row">
+      <div class="field"><label for="code">Code</label><input id="code" name="code" maxlength="12" required placeholder="CC106"></div>
+      <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="100" required></div>
+      <div class="field"><label for="prerequisite_id">Prerequisite</label><select id="prerequisite_id" name="prerequisite_id"><option value="">None</option></select></div>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Save subject</button><button class="btn secondary" type="button" data-cancel-edit hidden>Cancel edit</button></div>
+  </form>
+  <div data-subject-table></div>
+</div>
+<div role="tabpanel" id="panel-users" aria-labelledby="tab-users" class="card" hidden>
+  <div class="field-row">
+    <div class="field"><label for="role-filter">Role</label><select id="role-filter"><option value="">All</option><option value="tutee">Tutees</option><option value="tutor">Tutors</option><option value="coordinator">Coordinators</option></select></div>
+    <div class="field"><label for="user-search">Search name or e-mail</label><input id="user-search" type="search" maxlength="60"></div>
+  </div>
+  <p data-role-counts class="small muted"></p>
+  <div data-users></div>
+</div>
+<div role="tabpanel" id="panel-outbox" aria-labelledby="tab-outbox" class="card" hidden>
+  <p class="notice">Simulated e-mail: match notices are stored here instead of being sent (no mail provider is connected).</p>
+  <div data-outbox></div>
+</div>
+{% endblock %}
