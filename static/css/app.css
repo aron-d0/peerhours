@@ -106,8 +106,7 @@ main { flex: 1; padding: 2rem 0 3rem; }
 /* ---- Notebook page: ruled lines + red margin ------------------------- */
 .page {
   background-color: var(--card);
-  background-image: linear-gradient(90deg, transparent 2.6rem, var(--margin) 2.6rem, var(--margin) calc(2.6rem + 2px), transparent calc(2.6rem + 2px)),
-    repeating-linear-gradient(180deg, transparent 0, transparent calc(1.9rem - 1px), var(--rule) calc(1.9rem - 1px), var(--rule) 1.9rem);
+  background-image: linear-gradient(90deg, transparent 2.6rem, var(--margin) 2.6rem, var(--margin) calc(2.6rem + 2px), transparent calc(2.6rem + 2px));
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   padding: 1.9rem 1.5rem 1.9rem 3.6rem;
@@ -119,7 +118,7 @@ main { flex: 1; padding: 2rem 0 3rem; }
 .grid > .card + .card { margin-top: 0; }
 .grid + .card, .grid + section { margin-top: 1.5rem; }
 .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
-.index-card { border-top: 3px solid var(--margin); background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.6rem - 1px), var(--rule) calc(1.6rem - 1px), var(--rule) 1.6rem); background-position: 0 2.7rem; background-color: var(--card); }
+.index-card { border-top: 3px solid var(--margin); background-color: var(--card); }
 
 .grid { display: grid; gap: 1rem; }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
@@ -156,6 +155,8 @@ main { flex: 1; padding: 2rem 0 3rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
 /* ---- Forms ----------------------------------------------------------- */
+fieldset.field { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+fieldset.field legend { padding: 0; margin-bottom: 0.4rem; }
 .field { display: grid; gap: 0.3rem; margin-bottom: 1rem; }
 .field label, .field legend { font-weight: 650; font-size: 0.98rem; }
 .field .hint { font-size: 0.88rem; color: var(--ink-soft); }
@@ -309,7 +310,7 @@ dialog h2 { font-size: 1.25rem; }
 
 @media (max-width: 640px) {
   main { padding-top: 1.25rem; }
-  .page { padding: 1.5rem 1rem 1.5rem 2.6rem; background-image: linear-gradient(90deg, transparent 1.7rem, var(--margin) 1.7rem, var(--margin) calc(1.7rem + 2px), transparent calc(1.7rem + 2px)), repeating-linear-gradient(180deg, transparent 0, transparent calc(1.9rem - 1px), var(--rule) calc(1.9rem - 1px), var(--rule) 1.9rem); }
+  .page { padding: 1.5rem 1rem 1.5rem 2.6rem; background-image: linear-gradient(90deg, transparent 1.7rem, var(--margin) 1.7rem, var(--margin) calc(1.7rem + 2px), transparent calc(1.7rem + 2px)); }
   .entry { grid-template-columns: 1fr; }
   .entry .date strong { display: inline; font-size: 1rem; margin-right: 0.35rem; }
   .nav { width: 100%; margin-left: 0; }
