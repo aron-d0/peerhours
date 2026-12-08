@@ -116,6 +116,8 @@ main { flex: 1; padding: 2rem 0 3rem; }
 /* ---- Cards (index cards) --------------------------------------------- */
 .card { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 1.25rem; }
 .card + .card { margin-top: 1rem; }
+.grid > .card + .card { margin-top: 0; }
+.grid + .card, .grid + section { margin-top: 1.5rem; }
 .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
 .index-card { border-top: 3px solid var(--margin); background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.6rem - 1px), var(--rule) calc(1.6rem - 1px), var(--rule) 1.6rem); background-position: 0 2.7rem; background-color: var(--card); }
 
@@ -270,9 +272,9 @@ dialog h2 { font-size: 1.25rem; }
 .demo-logins code { font-family: var(--font-mono); }
 
 /* ---- Pipeline page --------------------------------------------------- */
-.flow { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.85rem; }
-.flow li { position: relative; background: var(--card); border: 2px solid var(--ink); padding: 0.75rem; box-shadow: var(--shadow); }
-.flow li:not(:last-child)::after { content: "→"; position: absolute; right: -0.85rem; top: 50%; transform: translate(50%, -50%); font: 700 1.1rem var(--font-mono); color: var(--ink-soft); }
+.flow { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.4rem; }
+.flow li { position: relative; background: var(--card); border: 2px solid var(--ink); padding: 0.75rem; box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.flow li:not(:last-child)::after { content: "→"; position: absolute; right: calc(-1.4rem - 2px); width: 1.4rem; text-align: center; top: 50%; transform: translateY(-50%); font: 700 1.2rem var(--font-mono); color: var(--ink); }
 .flow .n { font: 600 0.75rem var(--font-mono); color: var(--ink-soft); }
 .flow h3 { margin: 0.1rem 0 0.35rem; }
 .flow .counts { font: 500 0.85rem var(--font-mono); }
@@ -284,7 +286,7 @@ dialog h2 { font-size: 1.25rem; }
 .flow li.failed .status { color: var(--err); }
 @media (max-width: 960px) {
   .flow { grid-template-columns: 1fr; }
-  .flow li:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -0.85rem; transform: translate(50%, 50%); }
+  .flow li:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: calc(-1.4rem - 2px); width: auto; transform: translateX(-50%); }
 }
 
 /* ---- Certificate (printable) ----------------------------------------- */

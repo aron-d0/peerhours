@@ -247,7 +247,8 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
         prereq = next((p for c, _t, p in SUBJECTS if c == subject_code), None)
         if prereq and rng.random() < 0.3:
             subject_code = prereq
-        topic = rng.choice(TOPICS[subject_code]).capitalize()
+        topic = rng.choice(TOPICS[subject_code])
+        topic = topic[0].upper() + topic[1:]  # not .capitalize(): it would turn "JSON" into "json"
         request_id = conn.execute(
             """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes,
                                      status, status_note, match_score, created_at, updated_at)

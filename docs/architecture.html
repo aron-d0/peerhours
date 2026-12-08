@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PeerHours · System architecture</title>
+  <link rel="stylesheet" href="architecture.css">
+  <script src="architecture.js"></script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <p class="kicker">System architecture</p>
+    <h1>PeerHours</h1>
+    <p class="sub">Peer tutoring matching and service-hours log · Flask + SQLite on Railway</p>
+  </div>
+  <div class="top-right">
+    <ul class="legend" aria-label="Legend">
+      <li><span class="dot live"></span>Live</li>
+      <li><span class="dot inactive"></span>Inactive</li>
+      <li><span class="dot simulated"></span>Simulated</li>
+      <li><span class="dot planned"></span>Planned</li>
+    </ul>
+    <button type="button" class="theme" data-theme-toggle aria-label="Switch light or dark mode">Light / Dark</button>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="layers-title">
+    <h2 id="layers-title">Layers</h2>
+    <ol class="layers">
+      <li class="layer">
+        <h3>1 · Users</h3>
+        <div class="boxes">
+          <div class="box live"><strong>Tutee</strong><span>requests help, confirms hours</span></div>
+          <div class="box live"><strong>Peer tutor</strong><span>accepts, logs hours, sets free times</span></div>
+          <div class="box live"><strong>Coordinator</strong><span>hours, certificates, disputes, subjects, imports</span></div>
+        </div>
+      </li>
+      <li class="arrow">HTTPS (browser, phone or desktop)</li>
+      <li class="layer">
+        <h3>2 · Hosting</h3>
+        <div class="boxes">
+          <div class="box live"><strong>Railway</strong><span>web service, gunicorn app:app, sleeps when idle</span></div>
+          <div class="box live"><strong>Railway volume</strong><span>mounted at /data, keeps the SQLite file across deploys</span></div>
+        </div>
+      </li>
+      <li class="arrow">serves pages + static files · same origin</li>
+      <li class="layer">
+        <h3>3 · Frontend</h3>
+        <div class="boxes">
+          <div class="box live"><strong>Jinja templates</strong><span>home, log-in, dashboards per role, pipeline, compare</span></div>
+          <div class="box live"><strong>Vanilla JS</strong><span>ui.js fetch helper, dialogs, toasts; one script per page</span></div>
+          <div class="box live"><strong>CSS</strong><span>self-hosted fonts, light/dark, phone layout</span></div>
+        </div>
+      </li>
+      <li class="arrow">fetch() → JSON over /api · session cookie</li>
+      <li class="layer">
+        <h3>4 · Backend (Python 3 / Flask)</h3>
+        <div class="boxes">
+          <div class="box live"><strong>routes/</strong><span>api.py (REST), pages.py, role checks</span></div>
+          <div class="box live"><strong>services/</strong><span>requests, tutors, subjects, users, hours, holidays, validation</span></div>
+          <div class="box live"><strong>models/</strong><span>User classes, workflow table, MatchRule classes, hours tiers</span></div>
+          <div class="box live"><strong>pipeline/</strong><span>6 stages + run.py (CLI and coordinator button)</span></div>
+        </div>
+      </li>
+      <li class="arrow">sqlite3 with ? placeholders · BEGIN IMMEDIATE for bookings</li>
+      <li class="layer">
+        <h3>5 · Data</h3>
+        <div class="boxes">
+          <div class="box live"><strong>SQLite</strong><span>users, subjects, tutor_subjects, availability, requests, session_logs, audit_log, outbox, pipeline_*</span></div>
+          <div class="box live"><strong>Files</strong><span>data/raw/paper_session_logs.csv in, data/processed/*.json|csv out</span></div>
+        </div>
+      </li>
+      <li class="arrow">HTTPS from the backend only · 5 s timeout · 12 h cache</li>
+      <li class="layer">
+        <h3>6 · External services</h3>
+        <div class="boxes">
+          <div class="box live"><strong>Nager.Date API</strong><span>PH public holidays: blocks bookings, rejects paper logs</span></div>
+          <div class="box simulated"><strong>E-mail notices</strong><span>written to the outbox table, shown to coordinators</span></div>
+          <div class="box inactive"><strong>Payments</strong><span>not needed for this case (no fees)</span></div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="deploy-title">
+    <h2 id="deploy-title">Build and deploy</h2>
+    <ol class="steps">
+      <li class="live"><strong>Local</strong><span>venv · pip install -r requirements.txt · unittest</span></li>
+      <li class="live"><strong>GitHub</strong><span>dev → main · aron-d0/peerhours</span></li>
+      <li class="live"><strong>Railway build</strong><span>pip install -r requirements.txt (Python 3.12)</span></li>
+      <li class="live"><strong>Start</strong><span>gunicorn app:app · auto-seed if empty</span></li>
+      <li class="live"><strong>Live URL</strong><span><a href="https://peerhours-production.up.railway.app">peerhours-production.up.railway.app</a></span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title">Processing pipeline <a class="small" href="/pipeline">last run →</a></h2>
+    <ol class="steps pipeline">
+      <li class="live"><strong>1 Acquire</strong><span>read CSV + holidays (Nager.Date)</span></li>
+      <li class="live"><strong>2 Validate</strong><span>people, subject, date, time, signature; RowRejected with reason</span></li>
+      <li class="live"><strong>3 Clean</strong><span>normalise values; set() removes duplicates</span></li>
+      <li class="live"><strong>4 Process</strong><span>minutes, IDs, totals per tutor</span></li>
+      <li class="live"><strong>5 Store</strong><span>session_logs (no repeats) + processed files</span></li>
+      <li class="live"><strong>6 Serve</strong><span>hours_report.json → dashboards</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="flows-title">
+    <h2 id="flows-title">Runtime flows</h2>
+    <div class="flows">
+      <article>
+        <h3>Flow A · Request and match a tutor</h3>
+        <ol>
+          <li>Tutee fills subject, date, time, length → <code>GET /api/matches</code>.</li>
+          <li><code>Form</code> validates; calendar rules check Sunday, campus hours and <strong>Nager.Date</strong> holidays.</li>
+          <li><code>find_matches</code> loads tutors; <code>prerequisite_chain()</code> (recursive) widens who qualifies.</li>
+          <li><code>Matcher</code> asks SubjectRule, ScheduleRule, LoadRule for <code>score()</code>; ranked list returned.</li>
+          <li>Tutee picks one → <code>POST /api/requests</code>: clash check, then re-check inside <code>BEGIN IMMEDIATE</code>.</li>
+          <li>Row saved as <em>pending</em>; audit entry and an outbox notice to the tutor; <strong>201</strong>.</li>
+        </ol>
+      </article>
+      <article>
+        <h3>Flow B · Hours become a certificate</h3>
+        <ol>
+          <li>Tutor accepts → <code>PUT /api/requests/:id/status</code> <em>scheduled</em> (<code>assert_transition</code>).</li>
+          <li>After the session the tutor logs minutes → <code>POST /api/requests/:id/log</code> → <em>logged</em>, counted = 0.</li>
+          <li>Tutee confirms → <em>confirmed</em>, counted = 1 (or disputes → coordinator confirms or voids).</li>
+          <li><code>summaries()</code> totals minutes; <code>//</code> and <code>%</code> make “h min”; <code>tier_for()</code> picks Bronze/Silver/Gold.</li>
+          <li>Coordinator opens Certificates and prints <code>/certificate/:id</code>.</li>
+        </ol>
+      </article>
+      <article>
+        <h3>Flow C · Importing the paper logbook</h3>
+        <ol>
+          <li>Coordinator clicks “Run the pipeline” (or <code>python -m pipeline.run</code>).</li>
+          <li>Each stage's <code>run()</code> times it and counts records in/out; bad rows are logged with a reason.</li>
+          <li>Run, stages and rejections saved to <code>pipeline_*</code> tables and <code>run_log.json</code>; the Pipeline page shows them.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <section class="note" aria-labelledby="notbuilt-title">
+    <h2 id="notbuilt-title">Not built (yet)</h2>
+    <ul>
+      <li><span class="dot planned"></span>Real e-mail delivery (needs a verified sender domain); the outbox shows exactly what would be sent.</li>
+      <li><span class="dot planned"></span>Log-in with the school's Google accounts (single sign-on).</li>
+      <li><span class="dot planned"></span>Room booking for sessions; tutors meet in the library's study area for now.</li>
+      <li><span class="dot inactive"></span>Payments: peer tutoring is free, so none are needed.</li>
+    </ul>
+  </section>
+</main>
+<footer class="foot">PeerHours · this page lives in <code>docs/architecture.html</code> and is served at <code>/architecture</code>.</footer>
+</body>
+</html>
