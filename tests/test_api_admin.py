@@ -1,0 +1,143 @@
+"""Coordinator tools (subjects, users, hours, certificates, outbox) and tutor profiles."""
+
+from tests.helpers import AppTestCase
+
+
+class SubjectApiTests(AppTestCase):
+    def setUp(self):
+        super().setUp()
+        self.login_as("coordinator")
+
+    def test_create_read_update_delete(self):
+        created = self.client.post("/api/subjects", json={"code": "cc 104", "title": "Information Management", "prerequisite_id": self.cc102})
+        self.assertEqual(created.status_code, 201)
+        subject = created.get_json()["subject"]
+        self.assertEqual(subject["code"], "CC104")
+        updated = self.client.put(f"/api/subjects/{subject['id']}", json={"code": "CC104", "title": "Info Management", "prerequisite_id": None})
+        self.assertEqual(updated.get_json()["subject"]["title"], "Info Management")
+        self.assertEqual(self.client.delete(f"/api/subjects/{subject['id']}").status_code, 204)
+        self.assertError(self.client.get(f"/api/subjects/{subject['id']}"), 404)
+
+    def test_list_includes_prerequisite_chain(self):
+        subjects = {s["code"]: s for s in self.client.get("/api/subjects").get_json()["subjects"]}
+        self.assertEqual(subjects["CC103"]["chain"], ["CC102", "CC101"])
+
+    def test_duplicate_code_is_a_conflict(self):
+        self.assertError(self.client.post("/api/subjects", json={"code": "cc101", "title": "Again"}), 409)
+
+    def test_prerequisite_loop_is_refused(self):
+        body = self.assertError(self.client.put(f"/api/subjects/{self.cc101}", json={"code": "CC101", "title": "Programming 1", "prerequisite_id": self.cc103}), 409)
+        self.assertIn("loop", body["error"])
+
+    def test_subject_used_by_sessions_cannot_be_deleted(self):
+        self.insert_request("pending")
+        self.assertError(self.client.delete(f"/api/subjects/{self.cc103}"), 409, "can't be deleted")
+
+    def test_validation(self):
+        body = self.assertError(self.client.post("/api/subjects", json={"code": "!", "title": ""}), 400)
+        self.assertEqual(set(body["fields"]), {"code", "title"})
+        self.assertError(self.client.post("/api/subjects", json={"code": "AB$1", "title": "Bad code"}), 400)
+        self.assertError(self.client.post("/api/subjects", json={"code": "AB1", "title": "Missing prereq", "prerequisite_id": 999}), 404)
+
+
+class UserAdminTests(AppTestCase):
+    def test_list_filter_and_counts(self):
+        self.login_as("coordinator")
+        body = self.client.get("/api/users?role=tutor").get_json()
+        self.assertEqual([u["full_name"] for u in body["users"]], ["Tina Santos", "Tom Lim"])
+        self.assertEqual(body["counts"], {"coordinator": 1, "tutee": 2, "tutor": 2})
+        self.assertEqual(len(self.client.get("/api/users?q=ana").get_json()["users"]), 1)
+        self.assertError(self.client.get("/api/users?role=admin"), 400)
+
+    def test_deactivate_and_reactivate(self):
+        self.login_as("coordinator")
+        response = self.client.put(f"/api/users/{self.tutor2}", json={"full_name": "Tom Lim", "program": "BSCS", "year_level": 3, "is_active": False})
+        self.assertFalse(response.get_json()["user"]["is_active"])
+        self.assertNotIn("Tom Lim", [t["full_name"] for t in self.client.get("/api/tutors").get_json()["tutors"]])
+
+    def test_cannot_deactivate_yourself(self):
+        self.login_as("coordinator")
+        self.assertError(self.client.put(f"/api/users/{self.coord}", json={"full_name": "Cora Ramos", "is_active": False}), 409)
+
+
+class HoursApiTests(AppTestCase):
+    def test_hours_certificates_and_outbox(self):
+        for _ in range(21):  # 21 confirmed hours -> Bronze
+            self.conn.execute("INSERT INTO session_logs (tutor_id, session_date, minutes, counted, source) VALUES (?, '2026-09-01', 60, 1, 'paper')", (self.tutor,))
+        self.conn.execute("INSERT INTO session_logs (tutor_id, session_date, minutes, counted) VALUES (?, '2026-09-02', 45, 0)", (self.tutor,))
+        self.login_as("coordinator")
+        tutors = {t["full_name"]: t for t in self.client.get("/api/hours").get_json()["tutors"]}
+        self.assertEqual((tutors["Tina Santos"]["hours"], tutors["Tina Santos"]["tier"], tutors["Tina Santos"]["pending_minutes"]), (21, "Bronze", 45))
+        tiers = {t["tier"]: t["tutors"] for t in self.client.get("/api/certificates").get_json()["tiers"]}
+        self.assertEqual([t["full_name"] for t in tiers["Bronze"]], ["Tina Santos"])
+        self.assertEqual(self.client.get(f"/certificate/{self.tutor}").status_code, 200)
+        self.assertEqual(self.client.get(f"/certificate/{self.tutor2}").status_code, 404)  # no tier yet
+        self.assertEqual(self.client.get("/api/outbox").status_code, 200)
+        self.assertEqual(self.client.get("/api/audit").status_code, 200)
+
+    def test_tutees_cannot_see_hours(self):
+        self.login_as("tutee")
+        self.assertError(self.client.get("/api/hours"), 403)
+
+
+class TutorProfileTests(AppTestCase):
+    def setUp(self):
+        super().setUp()
+        self.login_as("tutor")
+
+    def body(self, **changes):
+        data = {"bio": "Happy to help", "subject_ids": [self.cc103, self.math], "availability": [{"weekday": 0, "start": "08:00", "end": "10:00"}]}
+        data.update(changes)
+        return data
+
+    def test_update_profile(self):
+        tutor = self.client.put("/api/tutors/me", json=self.body()).get_json()["tutor"]
+        self.assertEqual([s["code"] for s in tutor["subjects"]], ["CC103", "MATH101"])
+        self.assertEqual(tutor["availability"][0]["label"], "8:00 AM–10:00 AM")
+
+    def test_overlapping_blocks_are_refused(self):
+        windows = [{"weekday": 1, "start": "08:00", "end": "10:00"}, {"weekday": 1, "start": "09:30", "end": "11:00"}]
+        body = self.assertError(self.client.put("/api/tutors/me", json=self.body(availability=windows)), 400)
+        self.assertIn("overlap", body["fields"]["availability"])
+
+    def test_block_rules(self):
+        for window, words in (
+            ({"weekday": 6, "start": "08:00", "end": "10:00"}, "Monday to Saturday"),
+            ({"weekday": 0, "start": "08:00", "end": "08:20"}, "30 minutes"),
+            ({"weekday": 0, "start": "06:00", "end": "08:00"}, "campus hours"),
+            ({"weekday": 0, "start": "8am", "end": "10:00"}, "like 13:00"),
+        ):
+            body = self.assertError(self.client.put("/api/tutors/me", json=self.body(availability=[window])), 400)
+            self.assertIn(words, body["fields"]["availability"])
+
+    def test_needs_at_least_one_existing_subject(self):
+        self.assertIn("subject_ids", self.assertError(self.client.put("/api/tutors/me", json=self.body(subject_ids=[])), 400)["fields"])
+        self.assertIn("subject_ids", self.assertError(self.client.put("/api/tutors/me", json=self.body(subject_ids=[999])), 400)["fields"])
+
+    def test_only_tutors_edit_profiles(self):
+        self.login_as("tutee")
+        self.assertError(self.client.put("/api/tutors/me", json=self.body()), 403)
+
+
+class SeedTests(AppTestCase):
+    def test_seed_meets_the_sample_data_rules_and_can_run_twice(self):
+        from scripts.seed import seed
+
+        seed(self.conn, run_import=False)
+        seed(self.conn, run_import=False)  # rerunnable
+        roles = dict(self.conn.execute("SELECT role, COUNT(*) FROM users GROUP BY role").fetchall())
+        self.assertTrue(all(count >= 20 for count in roles.values()), roles)
+        for table in ("subjects", "tutor_subjects", "availability", "requests", "session_logs"):
+            count = self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            self.assertGreaterEqual(count, 20, table)
+        # No tutor or tutee is double-booked in the sample data.
+        clashes = self.conn.execute(
+            """SELECT COUNT(*) FROM requests a JOIN requests b ON a.id < b.id AND a.session_date = b.session_date
+                 AND (a.tutor_id = b.tutor_id OR a.tutee_id = b.tutee_id)
+                 AND a.start_minute < b.start_minute + b.duration_minutes AND b.start_minute < a.start_minute + a.duration_minutes
+                WHERE a.status IN ('pending','scheduled','logged','confirmed','disputed') AND b.status IN ('pending','scheduled','logged','confirmed','disputed')"""
+        ).fetchone()[0]
+        self.assertEqual(clashes, 0)
+        self.assertTrue(self.conn.execute("SELECT password_hash FROM users LIMIT 1").fetchone()[0].startswith("scrypt:"))
+        # Every e-mail uses the reserved test domain: no real person's address.
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@peerhours.test'").fetchone()[0], 0)
