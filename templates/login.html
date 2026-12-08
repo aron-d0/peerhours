@@ -22,14 +22,11 @@
 </section>
 <aside class="card auth demo-logins" aria-labelledby="demo-title">
   <h2 id="demo-title">Sample accounts</h2>
-  <p class="muted">All sample data is made up.</p>
-  <table>
-    <thead><tr><th>Role</th><th>E-mail</th><th>Password</th></tr></thead>
-    <tbody>
-      <tr><td>Tutee</td><td><code>tutee@peerhours.test</code></td><td><code>tutee1234</code></td></tr>
-      <tr><td>Tutor</td><td><code>tutor@peerhours.test</code></td><td><code>tutor1234</code></td></tr>
-      <tr><td>Coordinator</td><td><code>coordinator@peerhours.test</code></td><td><code>coord1234</code></td></tr>
-    </tbody>
-  </table>
+  <p class="muted">Click one to log in as that role. All sample data is made up.</p>
+  <div class="actions">
+    <button type="button" class="btn secondary" data-sample-email="tutee@peerhours.test" data-sample-password="tutee1234">Tutee</button>
+    <button type="button" class="btn secondary" data-sample-email="tutor@peerhours.test" data-sample-password="tutor1234">Tutor</button>
+    <button type="button" class="btn secondary" data-sample-email="coordinator@peerhours.test" data-sample-password="coord1234">Coordinator</button>
+  </div>
 </aside>
 {% endblock %}

@@ -320,3 +320,4 @@ dialog h2 { font-size: 1.25rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+.auth.demo-logins { margin-top: 1.5rem; }
