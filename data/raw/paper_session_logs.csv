@@ -1,0 +1,34 @@
+tutor_email,tutee_email,subject_code,session_date,start_time,end_time,tutee_signed,notes
+tutor@peerhours.test,tutee@peerhours.test,CC102,2026-09-01,13:00,14:30,yes,Classes and objects review
+darwin.santos@peerhours.test,ryan.soriano@peerhours.test,STAT101,2026-09-02,09:00,10:00,yes,
+  Hannah.Manalo@PeerHours.test ,kenneth.fernandez@peerhours.test,math104,2026-09-03,10:00,12:00,Yes,Integration drills
+ivan.deguzman@peerhours.test,bianca.fernandez@peerhours.test,ACC102,2026-09-04,13:00,14:00,yes,Adjusting entries
+mae.rivera@peerhours.test,kenneth.ramos@peerhours.test,CC 103,2026-09-08,14:00,15:30,y,Linked lists
+gabriel.javier@peerhours.test,gabriel.padilla@peerhours.test,MATH105,2026-09-09,8:00,9:00,yes,Truth tables
+cherry.mercado@peerhours.test,adrian.soriano@peerhours.test,CHEM101,2026-09-10,15:00,16:00,signed,
+patricia.santos@peerhours.test,carlo.estrada@peerhours.test,IT202,2026-09-11,13:00,15:00,yes,Fetch API and JSON
+tutor@peerhours.test,hannah.umali@peerhours.test,CC101,2026-09-15,10:00,11:00,yes,Loops
+darwin.santos@peerhours.test,miguel.rivera@peerhours.test,ECON101,2026-09-16,09:30,10:30,YES,
+hannah.manalo@peerhours.test,bianca.mendoza@peerhours.test,STAT101,2026-09-17,13:00,14:30,yes,Hypothesis testing
+ivan.deguzman@peerhours.test,ryan.ferrer@peerhours.test,ACC101,2026-09-18,10:00,11:00,yes,
+mae.rivera@peerhours.test,marvin.ramos@peerhours.test,IT202,2026-09-22,14:00,15:00,yes,
+gabriel.javier@peerhours.test,faith.valdez@peerhours.test,MATH103,2026-09-23,08:00,10:00,yes,Limits and derivatives
+patricia.santos@peerhours.test,bryan.lim@peerhours.test,CC104,2026-09-24,13:30,15:00,yes,SQL joins
+cherry.mercado@peerhours.test,leah.mercado@peerhours.test,PHYS101,2026-09-25,15:00,16:30,yes,Projectile motion
+tutor@peerhours.test,marvin.pascual@peerhours.test,CC103,2026-10-06,13:00,14:00,yes,Recursion problems
+darwin.santos@peerhours.test,ivan.valdez@peerhours.test,STAT101,2026-10-07,09:00,10:30,yes,
+hannah.manalo@peerhours.test,lorenzo.ferrer@peerhours.test,MATH104,2026-10-08,10:00,11:00,yes,
+ivan.deguzman@peerhours.test,nina.padilla@peerhours.test,ACC102,2026-10-09,13:00,14:30,yes,Worksheet
+mae.rivera@peerhours.test,trisha.soriano@peerhours.test,CC103,2026-10-13,14:00,15:00,yes,Stacks and queues
+gabriel.javier@peerhours.test,vincent.navarro@peerhours.test,MATH105,2026-10-14,08:00,09:30,yes,Induction
+tutor@peerhours.test,hannah.umali@peerhours.test,CC101,2026-09-15,10:00,11:00,yes,Loops
+juan.delacruz@peerhours.test,cherry.valdez@peerhours.test,CC101,2026-10-15,10:00,11:00,yes,
+patricia.santos@peerhours.test,faith.mercado@peerhours.test,IT202,2026-10-16,15:00,14:00,yes,
+cherry.mercado@peerhours.test,precious.domingo@peerhours.test,CHEM101,2026-11-30,09:00,10:00,yes,
+darwin.santos@peerhours.test,ryan.soriano@peerhours.test,STAT101,2026-10-18,09:00,10:00,yes,
+hannah.manalo@peerhours.test,kenneth.fernandez@peerhours.test,MATH104,2026-10-20,10:00,11:30,no,
+ivan.deguzman@peerhours.test,bianca.fernandez@peerhours.test,ACC102,2026-10-21,25:00,26:00,yes,
+mae.rivera@peerhours.test,kenneth.ramos@peerhours.test,CS999,2026-10-22,14:00,15:00,yes,
+gabriel.javier@peerhours.test,gabriel.padilla@peerhours.test,MATH105,2026-10-23,,,yes,
+tutor@peerhours.test,tutee@peerhours.test,CC103,2026-09-31,13:00,14:00,yes,
+patricia.santos@peerhours.test,carlo.estrada@peerhours.test,CC104,2026-10-27,08:00,14:00,yes,
