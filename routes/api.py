@@ -6,8 +6,6 @@ with saved data, 429 too many tries, 500 our bug. Every error has the
 same shape: {"error": "message"} (plus "fields" for form errors).
 """
 
-from datetime import date
-
 from flask import Blueprint, current_app, g, jsonify, request, session
 
 from db import get_db, query_one
@@ -249,4 +247,4 @@ def holidays():
 @api.get("/health")
 def health():
     query_one(get_db(), "SELECT 1")
-    return jsonify(status="ok", date=date.today().isoformat(), testing=current_app.config["TESTING"])
+    return jsonify(status="ok", date=today().isoformat(), testing=current_app.config["TESTING"])

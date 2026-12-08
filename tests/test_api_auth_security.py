@@ -96,7 +96,8 @@ class RoleAndPageTests(AppTestCase):
 
     def test_public_pages(self):
         for path in ("/", "/login", "/register", "/subjects", "/pipeline", "/compare", "/architecture"):
-            self.assertEqual(self.client.get(path).status_code, 200, path)
+            with self.client.get(path) as response:  # closes file responses such as /architecture
+                self.assertEqual(response.status_code, 200, path)
 
     def test_login_next_parameter_only_allows_local_paths(self):
         self.assertIn('data-next=""', self.client.get("/login?next=//evil.example").get_data(as_text=True))

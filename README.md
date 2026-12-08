@@ -79,6 +79,7 @@ Also: light/dark toggle, themed confirm dialogs (never the browser's `confirm()`
 | requests | 2.34.2 | calling the Nager.Date API |
 | urllib3, idna, certifi, charset-normalizer | 2.8.0, 3.21, 2026.11.20, 3.5.3 | dependencies of requests (HTTPS, certificates) |
 | python-dotenv | 1.2.4 | loading `.env` |
+| tzdata | 2026.6 | the Asia/Manila time zone, for computers that don't ship one (Windows) |
 | gunicorn | 27.0.1 | production server |
 
 ## 5. System architecture
@@ -330,7 +331,7 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **159 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **160 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
@@ -382,7 +383,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 159 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 160 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

@@ -26,7 +26,7 @@ from models.request import (
 )
 from services import audit
 from services.holidays import holiday_on
-from services.timeutil import format_duration, format_time, now_minute, today
+from services.timeutil import format_duration, format_time, now_minute, stamp, today
 from services.tutors import ensure_subject_exists, find_matches
 from services.validation import Form
 
@@ -238,8 +238,8 @@ def edit_request(conn, tutee, request_id, data):
         _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration, exclude_id=request_id)
         conn.execute(
             """UPDATE requests SET subject_id = ?, tutor_id = ?, topic = ?, session_date = ?, start_minute = ?,
-                      duration_minutes = ?, match_score = ?, updated_at = datetime('now') WHERE id = ?""",
-            (subject_id, tutor_id, topic, day.isoformat(), start, duration, match["score"], request_id),
+                      duration_minutes = ?, match_score = ?, updated_at = ? WHERE id = ?""",
+            (subject_id, tutor_id, topic, day.isoformat(), start, duration, match["score"], stamp(), request_id),
         )
         audit.record(conn, tutee.id, "request.edit", f"request:{request_id}")
     return serialize(_load(conn, request_id), tutee)
@@ -298,8 +298,8 @@ def change_status(conn, user, request_id, data):
             if other:
                 raise ConflictError("You already accepted another session that overlaps this one.")
         conn.execute(
-            "UPDATE requests SET status = ?, status_note = ?, updated_at = datetime('now') WHERE id = ?",
-            (wanted, note, request_id),
+            "UPDATE requests SET status = ?, status_note = ?, updated_at = ? WHERE id = ?",
+            (wanted, note, stamp(), request_id),
         )
         if wanted == "confirmed":
             conn.execute("UPDATE session_logs SET counted = 1 WHERE request_id = ?", (request_id,))
@@ -350,7 +350,7 @@ def log_hours(conn, tutor, request_id, data):
                VALUES (?, ?, ?, ?, ?, ?, ?, 'app', 0)""",
             (request_id, row["tutor_id"], row["tutee_id"], row["subject_id"], row["session_date"], minutes, notes),
         )
-        conn.execute("UPDATE requests SET status = 'logged', updated_at = datetime('now') WHERE id = ?", (request_id,))
+        conn.execute("UPDATE requests SET status = 'logged', updated_at = ? WHERE id = ?", (stamp(), request_id))
         audit.record(conn, tutor.id, "request.logged", f"request:{request_id}", {"minutes": minutes})
         audit.queue_email(
             conn,

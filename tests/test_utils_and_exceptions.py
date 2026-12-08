@@ -19,6 +19,10 @@ from errors import (
     ValidationError,
 )
 from services.text import clean_payload, clean_text
+from datetime import datetime, timezone
+from unittest import mock
+
+from services import timeutil
 from services.timeutil import format_clock, format_duration, format_time, overlaps, parse_date, parse_time
 from services.validation import Form
 
@@ -38,6 +42,15 @@ class TimeTests(unittest.TestCase):
         self.assertEqual(format_time(720), "12:00 PM")
         self.assertEqual(format_clock(485), "08:05")
         self.assertEqual([format_duration(m) for m in (45, 60, 150)], ["45 min", "1 h", "2 h 30 min"])
+
+    def test_today_is_manila_time_even_when_the_server_is_on_utc(self):
+        # 22:55 UTC on Dec 8 is already 6:55 AM on Dec 9 in the Philippines.
+        utc_evening = datetime(2026, 12, 8, 22, 55, tzinfo=timezone.utc)
+        with mock.patch.object(timeutil, "datetime", wraps=datetime) as fake:
+            fake.now.side_effect = lambda tz=None: utc_evening.astimezone(tz)
+            self.assertEqual(str(timeutil.today()), "2026-12-09")
+            self.assertEqual(timeutil.now_minute(), 6 * 60 + 55)
+            self.assertEqual(timeutil.stamp(), "2026-12-09 06:55:00")
 
     def test_parse_date_rejects_impossible_dates(self):
         self.assertEqual(str(parse_date("2026-12-14")), "2026-12-14")

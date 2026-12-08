@@ -13,7 +13,6 @@ import argparse
 import json
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 from config import BASE_DIR, Config
@@ -26,6 +25,7 @@ from pipeline.serve import ServeStage
 from pipeline.stage import PipelineContext
 from pipeline.store import StoreStage
 from pipeline.validate import ValidateStage
+from services.timeutil import now
 
 STAGES = (AcquireStage, ValidateStage, CleanStage, ProcessStage, StoreStage, ServeStage)
 DEFAULT_CSV = BASE_DIR / "data" / "raw" / "paper_session_logs.csv"
@@ -36,7 +36,7 @@ def run_pipeline(conn, csv_path=DEFAULT_CSV, processed_dir=PROCESSED_DIR):
     """Run every stage in order and save the run log. Returns the run as a dict."""
     context = PipelineContext(conn=conn, csv_path=Path(csv_path), processed_dir=Path(processed_dir))
     stages = [stage_class(context) for stage_class in STAGES]
-    started_at = datetime.now().isoformat(timespec="seconds")
+    started_at = now().isoformat(timespec="seconds")
     clock = time.perf_counter()
 
     records = []

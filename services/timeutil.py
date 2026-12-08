@@ -2,6 +2,7 @@
 
 import re
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
@@ -49,14 +50,33 @@ def parse_date(text):
         return None
 
 
+# The school is in the Philippines, but Railway's servers run on UTC, which is
+# 8 hours behind: before 8:00 AM Manila time the server would still think it
+# is yesterday. Every "now" and "today" in the system is read in Manila time.
+MANILA = ZoneInfo("Asia/Manila")
+
+
+def now():
+    """The current Manila date and time (no time-zone attached, like the stored values)."""
+    return datetime.now(MANILA).replace(tzinfo=None)
+
+
 def today():
-    """Today's date. Kept in one place so tests can patch it."""
-    return date.today()
+    """Today's date in Manila. Kept in one place so tests can patch it."""
+    return now().date()
 
 
 def now_minute():
-    current = datetime.now()
+    current = now()
     return current.hour * 60 + current.minute
+
+
+def stamp():
+    """'2026-12-09 07:05:12': Manila time for created_at / updated_at columns.
+
+    SQLite's datetime('now') is always UTC, so the app writes these itself.
+    """
+    return now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def next_weekday(start, weekday):
