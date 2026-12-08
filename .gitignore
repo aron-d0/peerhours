@@ -1,0 +1,18 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Secrets and local settings
+.env
+
+# Local database (the live one lives on Railway's volume)
+data/*.db
+data/*.db-*
+
+# Pipeline output is rebuilt by every run
+data/processed/*
+!data/processed/.gitkeep
+
+.DS_Store
