@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Peer Tutoring System</title>
+  <style>
+    body { font-family: 'Poppins', sans-serif; margin: 0; min-width: 1200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .hero { text-align: center; padding: 80px 20px; }
+    .hero h1 { font-size: 56px; margin: 0; }
+    .container { display: flex; justify-content: center; gap: 30px; padding: 40px; }
+    .card { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; width: 300px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+    .btn { background: linear-gradient(90deg, #f093fb, #f5576c); border: none; color: white; padding: 15px 40px; border-radius: 50px; font-size: 18px; cursor: pointer; }
+    input, select { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: none; }
+    .testimonial { font-style: italic; opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>🎓 Peer Tutoring Made Easy! 🚀</h1>
+    <p>Connect with the best tutors on campus and achieve your academic dreams! ✨</p>
+  </div>
+  <div class="container">
+    {% for tutor in tutors %}
+    <div class="card">
+      <h2>👨‍🏫 {{ tutor.name }}</h2>
+      <p>📚 Subjects: {{ tutor.subjects|join(', ') }}</p>
+      <p>🕐 Available: {{ tutor.available }}</p>
+      <p>⭐⭐⭐⭐⭐</p>
+      <button class="btn" onclick="book({{ tutor.id }}, '{{ tutor.subjects[0] }}')">Book Now! 💫</button>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="container">
+    <div class="card">
+      <h2>📝 Book a Session</h2>
+      <input id="name" placeholder="Your Name">
+      <input id="date" type="date">
+      <input id="time" type="time">
+    </div>
+    <div class="card testimonial">
+      <h2>💬 What Students Say</h2>
+      <p>"PeerTutor changed my life! I went from failing to straight A's!" - Sarah, BSIT</p>
+      <p>"Best tutoring platform ever!!!" - Mark, BSCS</p>
+    </div>
+  </div>
+  <script>
+    function book(tutorId, subject) {
+      fetch('/api/sessions', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({student_name: document.getElementById('name').value, tutor_id: tutorId, subject: subject,
+          date: document.getElementById('date').value, time: document.getElementById('time').value})
+      }).then(r => r.json()).then(d => alert(d.message));
+    }
+  </script>
+</body>
+</html>

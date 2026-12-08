@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}AI slop vs. engineered{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Course requirement · AI slop comparison</span>
+    <h1>One prompt vs. an engineered system</h1>
+    <p>The “before” was generated from one short prompt, <em>“Make a peer tutoring matching system with Flask”</em>, and accepted as-is. It lives in <code>ai-slop/</code> and is never deployed.</p>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="shots-title">
+  <h2 id="shots-title">Main screen, same sizes</h2>
+  <div class="shots">
+    <figure><figcaption>AI slop · desktop 1280 px</figcaption><img src="{{ url_for('static', filename='img/compare/slop-desktop.png') }}" alt="AI version on desktop: purple gradient, emoji headings, three glassy tutor cards with five-star ratings and fake testimonials." loading="lazy"></figure>
+    <figure><figcaption>Engineered · desktop 1280 px</figcaption><img src="{{ url_for('static', filename='img/compare/engineered-desktop.png') }}" alt="PeerHours tutee dashboard on desktop: request form on a ruled notebook page and the tutee's sessions list." loading="lazy"></figure>
+    <figure class="phone"><figcaption>AI slop · phone 390 px</figcaption><img src="{{ url_for('static', filename='img/compare/slop-phone.png') }}" alt="AI version on a phone: the page is cut off on the right because it forces a 1200-pixel width." loading="lazy"></figure>
+    <figure class="phone"><figcaption>Engineered · phone 390 px</figcaption><img src="{{ url_for('static', filename='img/compare/engineered-phone.png') }}" alt="PeerHours on a phone: the form and sessions stack in one readable column." loading="lazy"></figure>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="table-title">
+  <h2 id="table-title">Side by side</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Area</th><th>AI slop (one prompt)</th><th>Engineered PeerHours</th></tr></thead>
+      <tbody>
+        <tr><td>Code structure</td><td>One 90-line file; data in global Python lists.</td><td>Routes, services, models, pipeline and db packages; one job per module.</td></tr>
+        <tr><td>Readability</td><td>Emoji comments that say what the code does.</td><td>Named constants (<code>STATUS_TRANSITIONS</code>, tiers); comments explain why.</td></tr>
+        <tr><td>Validation</td><td>None: past dates, Sundays, empty fields, 1000-hour sessions all accepted.</td><td>Every POST/PUT goes through <code>Form</code>; per-field messages; calendar, campus-hours and length rules.</td></tr>
+        <tr><td>Error handling</td><td>Failures return <code>200 {"success": false}</code>; raw exception text sent to the browser.</td><td>Custom exception tree → correct 400/401/403/404/409/429; one <code>{"error"}</code> format; bugs logged, never shown.</td></tr>
+        <tr><td>Security</td><td>No log-in; anyone deletes anything; secret key in the code; <code>debug=True</code>.</td><td>Hashed passwords, roles, ownership checks, CSP and other headers, throttled log-in, secrets in <code>.env</code>.</td></tr>
+        <tr><td>Accessibility</td><td>Emoji as content, low-contrast white on purple, no labels on inputs.</td><td>Labels, keyboard tabs, focus rings, live regions, 16 px inputs, reduced-motion support.</td></tr>
+        <tr><td>Responsiveness</td><td><code>min-width: 1200px</code>: cut off on phones.</td><td>Fluid grid, one column under 900 px; tested at 390 px.</td></tr>
+        <tr><td>Performance</td><td>Loops over every session in Python; restarts lose everything.</td><td>Indexed SQLite queries; holiday API cached for 12 h with a timeout.</td></tr>
+        <tr><td>Tests</td><td>None. Passes <strong>1 / 10</strong> of the shared contract tests.</td><td>150+ unit tests; passes <strong>10 / 10</strong> contract tests; every status change swept.</td></tr>
+        <tr><td>Documentation</td><td>None.</td><td>17-section README, architecture page, pipeline docs, endpoint table.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Run both yourself: <code>python -m unittest discover -s ai-slop -v</code></p>
+</section>
+{% endblock %}
