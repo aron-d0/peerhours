@@ -308,10 +308,12 @@ erDiagram
 | subjects | 26 |
 | tutor_subjects | 55 |
 | availability | 84 |
-| requests | 77 |
-| session_logs | 337 (incl. 22 imported by the pipeline) |
+| requests | 58–79 (see below) |
+| session_logs | 320–377, incl. 22 imported by the pipeline |
 | pipeline_runs / stage_runs / rejections | 1 / 6 / 11 |
 | audit_log, outbox | fill up as people use the system |
+
+Sessions are laid out around the day the seed runs and never land on a Sunday or a holiday, so the exact number of requests and hour logs changes a little from day to day; seeding on the same day always gives the same data.
 
 **Test log-ins** (sample accounts only):
 
