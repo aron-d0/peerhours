@@ -102,6 +102,13 @@ class ValidateTests(PipelineTestCase):
         kept, rejected = self.validate(self.row())
         self.assertEqual((len(kept), rejected), (1, []))
 
+    def test_a_person_cannot_log_hours_tutoring_themselves(self):
+        # Tina is a tutor who also gets help; she still can't be on both sides of one session.
+        self.conn.execute("INSERT INTO user_roles (user_id, role) VALUES (?, 'tutee')", (self.tutor,))
+        kept, rejected = self.validate(self.row(tutee_email="tina@test.example"))
+        self.assertEqual(kept, [])
+        self.assertIn("same person", rejected[0][2])
+
     def test_each_bad_row_is_rejected_with_a_reason(self):
         cases = {
             "no tutor account": self.row(tutor_email="ghost@test.example"),

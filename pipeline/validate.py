@@ -17,8 +17,9 @@ class ValidateStage(RowCheckingStage):
     def process(self, records):
         conn = self.context.conn
         # Load the lookups once, not once per row.
-        self._tutors = {row["email"].lower() for row in query_all(conn, "SELECT email FROM users WHERE role = 'tutor'")}
-        self._tutees = {row["email"].lower() for row in query_all(conn, "SELECT email FROM users WHERE role = 'tutee'")}
+        holders = "SELECT u.email FROM users u JOIN user_roles r ON r.user_id = u.id WHERE r.role = ?"
+        self._tutors = {row["email"].lower() for row in query_all(conn, holders, ("tutor",))}
+        self._tutees = {row["email"].lower() for row in query_all(conn, holders, ("tutee",))}
         self._subjects = {row["code"].upper() for row in query_all(conn, "SELECT code FROM subjects")}
         return super().process(records)
 
@@ -36,6 +37,8 @@ class ValidateStage(RowCheckingStage):
             raise RowRejected(number, f"no tutor account for {tutor_email}")
         if tutee_email not in self._tutees:
             raise RowRejected(number, f"no tutee account for {tutee_email}")
+        if tutee_email == tutor_email:
+            raise RowRejected(number, "the tutor and the tutee are the same person")
         if row["subject_code"].strip().upper().replace(" ", "") not in self._subjects:
             raise RowRejected(number, f"unknown subject code '{row['subject_code'].strip()}'")
 

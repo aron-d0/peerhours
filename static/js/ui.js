@@ -214,6 +214,35 @@
         window.location.href = "/";
       });
     }
+    // Accounts that are both tutee and tutor: switch which one you're using.
+    document.querySelectorAll("[data-switch-role]").forEach(function (button) {
+      button.addEventListener("click", async function () {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        button.disabled = true;
+        try {
+          const data = await api("/auth/me/role", { method: "PUT", body: { role: button.dataset.switchRole } });
+          window.location.href = data.redirect;
+        } catch (error) {
+          button.disabled = false;
+          toast(error.message, "error");
+        }
+      });
+    });
+    // "Also tutor" / "Also get help": add the other role, then open its dashboard.
+    document.querySelectorAll("[data-add-role]").forEach(function (button) {
+      button.addEventListener("click", async function () {
+        const role = button.dataset.addRole;
+        button.disabled = true;
+        try {
+          await api("/auth/me/roles", { method: "POST", body: { role: role } });
+          const data = await api("/auth/me/role", { method: "PUT", body: { role: role } });
+          window.location.href = data.redirect + "?welcome=1";
+        } catch (error) {
+          button.disabled = false;
+          toast(error.message, "error");
+        }
+      });
+    });
     initCounters();
   });
 

@@ -4,9 +4,10 @@ import time
 from collections import deque
 
 from db import query_all, query_one, transaction
-from errors import AuthenticationError, ConflictError, NotFound, RateLimited, ValidationError
+from errors import AuthenticationError, ConflictError, NotFound, PermissionDenied, RateLimited, ValidationError
 from models.user import SELF_SIGNUP_ROLES, User
 from services import audit
+from services.timeutil import stamp
 from services.validation import Form
 
 ROLES = ("tutee", "tutor", "coordinator")
@@ -33,11 +34,30 @@ def _too_many_failures(email):
     return len(attempts) >= MAX_FAILED_LOGINS
 
 
-def get_user(conn, user_id):
+def roles_of(conn, user_id):
+    """Every role the account holds, in a fixed order (tutee, tutor, coordinator)."""
+    held = {row["role"] for row in query_all(conn, "SELECT role FROM user_roles WHERE user_id = ?", (user_id,))}
+    return tuple(role for role in ROLES if role in held)
+
+
+def load_user(conn, row, acting_as=None):
+    """The user object for a users row, acting as `acting_as` if they hold it.
+
+    Otherwise it falls back to their default role (users.role), then to any
+    role they hold, so a stale session can never act in a role they lost.
+    """
+    roles = roles_of(conn, row["id"]) or (row["role"],)
+    for choice in (acting_as, row["role"]):
+        if choice in roles:
+            return User.from_row(row, acting_as=choice, roles=roles)
+    return User.from_row(row, acting_as=roles[0], roles=roles)
+
+
+def get_user(conn, user_id, acting_as=None):
     row = query_one(conn, "SELECT * FROM users WHERE id = ?", (user_id,))
     if row is None:
         raise NotFound("That user doesn't exist.")
-    return User.from_row(row)
+    return load_user(conn, row, acting_as)
 
 
 def register(conn, data):
@@ -51,7 +71,11 @@ def register(conn, data):
     form.check()
 
     if query_one(conn, "SELECT 1 FROM users WHERE email = ?", (email,)):
-        raise ConflictError("An account with that e-mail already exists. Try logging in.", {"email": "Already registered."})
+        # One person, one account: a tutee who wants to tutor adds the role after logging in.
+        raise ConflictError(
+            "An account with that e-mail already exists. Log in, then use “Also tutor” or “Also get help” on your dashboard to add the other role.",
+            {"email": "Already registered. Log in instead."},
+        )
 
     with transaction(conn):
         cursor = conn.execute(
@@ -74,7 +98,7 @@ def login(conn, data):
         raise RateLimited("Too many failed log-ins for this account. Wait 10 minutes and try again.")
 
     row = query_one(conn, "SELECT * FROM users WHERE email = ?", (email,))
-    user = User.from_row(row) if row else None
+    user = load_user(conn, row) if row else None  # acts as their default role: the one they used last
     # One message for "no such account" and "wrong password": telling them
     # apart would let anyone check which students have accounts.
     if user is None or not user.check_password(password):
@@ -86,13 +110,38 @@ def login(conn, data):
     return user
 
 
+def add_role(conn, user, role):
+    """Give a student's account its other role: a tutee also tutors, or a tutor also gets help."""
+    if user.role_to_add() is None:
+        raise PermissionDenied("Coordinator accounts can't add a tutee or tutor role. Use a student account for that.")
+    if role not in SELF_SIGNUP_ROLES or role == user.role:
+        raise ValidationError("Please fix the highlighted fields.", {"role": f"You can add the {user.role_to_add()} role."})
+    if role in user.roles:
+        raise ConflictError(f"This account is already a {role}.")
+    with transaction(conn):
+        conn.execute("INSERT INTO user_roles (user_id, role, added_at) VALUES (?, ?, ?)", (user.id, role, stamp()))
+        audit.record(conn, user.id, "user.add_role", f"user:{user.id}", {"role": role})
+    return get_user(conn, user.id, acting_as=user.role)
+
+
+def switch_role(conn, user, role):
+    """Act as another role this account holds. It also becomes where the next log-in lands."""
+    if role not in ROLES:
+        raise ValidationError("Please fix the highlighted fields.", {"role": "Choose tutee, tutor or coordinator."})
+    if role not in user.roles:
+        raise PermissionDenied(f"This account isn't a {role}.")
+    with transaction(conn):
+        conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user.id))
+    return get_user(conn, user.id, acting_as=role)
+
+
 def list_users(conn, role=None, search=""):
     sql = "SELECT * FROM users"
     clauses, params = [], []
     if role:
         if role not in ROLES:
             raise ValidationError(f"Role must be one of: {', '.join(ROLES)}.")
-        clauses.append("role = ?")
+        clauses.append("id IN (SELECT user_id FROM user_roles WHERE role = ?)")
         params.append(role)
     if search:
         clauses.append("(full_name LIKE ? OR email LIKE ?)")
@@ -101,11 +150,12 @@ def list_users(conn, role=None, search=""):
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
     sql += " ORDER BY role, full_name"
-    return [User.from_row(row) for row in query_all(conn, sql, params)]
+    return [load_user(conn, row) for row in query_all(conn, sql, params)]
 
 
 def role_counts(conn):
-    return {row["role"]: row["n"] for row in query_all(conn, "SELECT role, COUNT(*) AS n FROM users GROUP BY role")}
+    """Accounts holding each role. A student who is both counts once in each."""
+    return {row["role"]: row["n"] for row in query_all(conn, "SELECT role, COUNT(*) AS n FROM user_roles GROUP BY role")}
 
 
 def update_user(conn, actor, user_id, data):

@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const toggle = PH.el("button", { type: "button", className: "btn small secondary", text: u.is_active ? "Deactivate" : "Reactivate" });
         toggle.addEventListener("click", function () { toggleUser(u, toggle); });
         return PH.el("tr", {}, [
-          PH.el("td", { text: u.full_name }), PH.el("td", { className: "mono small", text: u.email }), PH.el("td", { text: u.role }),
+          PH.el("td", { text: u.full_name }), PH.el("td", { className: "mono small", text: u.email }), PH.el("td", { text: u.roles.join(" + ") }),
           PH.el("td", { className: "small", text: u.program + (u.year_level ? ", year " + u.year_level : "") }),
           PH.el("td", {}, [PH.el("span", { className: "badge " + (u.is_active ? "confirmed" : "cancelled"), text: u.is_active ? "active" : "inactive" })]),
           PH.el("td", {}, [toggle]),

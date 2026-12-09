@@ -16,7 +16,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 from db import close_db, connect, get_db, init_schema, query_one
 from errors import ApiError
-from models.user import User
+from services.users import load_user
 from routes.api import api
 from routes.pages import pages
 
@@ -75,7 +75,7 @@ def _load_user():
     if row is None or not row["is_active"]:
         session.clear()  # deleted or deactivated: their old cookie stops working at once
         return
-    g.user = User.from_row(row)
+    g.user = load_user(get_db(), row, session.get("role"))  # the role chosen in this browser
 
 
 def _block_cross_site_writes():

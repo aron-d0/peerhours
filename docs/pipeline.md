@@ -33,7 +33,7 @@ flowchart LR
 | # | Stage | File / class | Input | Output | Rejects |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Acquire | `pipeline/acquire.py` `AcquireStage` | the CSV file; holidays for each year in it (Nager.Date, fixed-date fallback) | list of row dicts, each with its spreadsheet row number | stops the run if the file or a column is missing |
-| 2 | Validate | `pipeline/validate.py` `ValidateStage` | raw rows | rows that pass every check | unknown tutor/tutee/subject, bad or future date, Sunday, holiday, bad time, end before start, length outside 15–240 min, not signed |
+| 2 | Validate | `pipeline/validate.py` `ValidateStage` | raw rows | rows that pass every check | unknown tutor/tutee/subject, bad or future date, Sunday, holiday, bad time, end before start, length outside 15–240 min, not signed, tutor and tutee the same person |
 | 3 | Clean | `pipeline/clean.py` `CleanStage` | valid rows | trimmed, lower-case e-mails, upper-case codes, times as minutes | duplicates (a `set` of tutor + tutee + date + start) |
 | 4 | Process | `pipeline/process.py` `ProcessStage` | clean rows | records with minutes, user and subject IDs, an import key; totals per tutor | none |
 | 5 | Store | `pipeline/store.py` `StoreStage` | records | rows newly inserted into `session_logs` (source `paper`, counted); `clean_session_logs.csv`, `rejected_rows.csv` | already-imported rows are skipped, never counted twice |

@@ -42,6 +42,14 @@
   </form>
 </div>
 
+{% if current_user.addable_role() == 'tutee' %}
+<aside class="card add-role" aria-labelledby="add-role-title">
+  <h2 id="add-role-title">Need help in a subject yourself?</h2>
+  <p>Add the tutee role to this account. Your tutoring and hours stay, and a <strong>Tutee / Tutor</strong> switch appears at the top of every page. You'll never be matched with yourself, and you can't book help at a time you're tutoring.</p>
+  <button class="btn secondary" type="button" data-add-role="tutee">Also get help</button>
+</aside>
+{% endif %}
+
 <dialog id="log-dialog" aria-labelledby="log-title">
   <h2 id="log-title">Log session hours</h2>
   <form id="log-form" novalidate>

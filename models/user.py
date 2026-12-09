@@ -5,6 +5,10 @@ shared parts (name, e-mail, password check) and overrides what differs
 (its home page, what it may do, how it describes itself). Code that holds
 "a user" can call user.home_path() without knowing which role it is:
 that is polymorphism.
+
+One account can hold more than one role (a tutee who also tutors). The
+object is built for the role the person is acting as right now, so every
+permission check still asks one simple question; `roles` lists them all.
 """
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -15,8 +19,10 @@ class User:
     # What each role may do. Child classes replace this set.
     permissions = frozenset()
 
-    def __init__(self, user_id, full_name, email, password_hash, *, program="", year_level=None, bio="", is_active=True):
+    def __init__(self, user_id, full_name, email, password_hash, *, program="", year_level=None, bio="", is_active=True, roles=None):
         self.id = user_id
+        # Every role this account holds; the class itself is the one it acts as now.
+        self.roles = tuple(roles) if roles else (self.role,)
         self.full_name = full_name
         self.email = email
         self.program = program
@@ -44,6 +50,15 @@ class User:
     def home_path(self):
         return "/"
 
+    def role_to_add(self):
+        """The other role a person in this role may also hold, or None. Child classes say which."""
+        return None
+
+    def addable_role(self):
+        """role_to_add(), unless the account already holds it."""
+        other = self.role_to_add()
+        return other if other and other not in self.roles else None
+
     def describe(self):
         return f"{self.full_name} ({self.role})"
 
@@ -51,6 +66,8 @@ class User:
         return {
             "id": self.id,
             "role": self.role,
+            "roles": list(self.roles),
+            "addable_role": self.addable_role(),
             "full_name": self.full_name,
             "first_name": self._first_name,
             "email": self.email,
@@ -61,9 +78,9 @@ class User:
         }
 
     @classmethod
-    def from_row(cls, row):
-        """Build the right child class from a database row, chosen by its role."""
-        user_class = ROLE_CLASSES.get(row["role"], User)
+    def from_row(cls, row, *, acting_as=None, roles=None):
+        """Build the right child class for the role being used (by default the row's role)."""
+        user_class = ROLE_CLASSES.get(acting_as or row["role"], User)
         return user_class(
             row["id"],
             row["full_name"],
@@ -73,6 +90,7 @@ class User:
             year_level=row["year_level"],
             bio=row["bio"],
             is_active=row["is_active"],
+            roles=roles,
         )
 
 
@@ -82,6 +100,9 @@ class Tutee(User):
 
     def home_path(self):
         return "/tutee"
+
+    def role_to_add(self):
+        return "tutor"  # a student who gets help may also tutor
 
     def describe(self):
         year = f", year {self.year_level}" if self.year_level else ""
@@ -94,6 +115,9 @@ class Tutor(User):
 
     def home_path(self):
         return "/tutor"
+
+    def role_to_add(self):
+        return "tutee"  # a tutor may need help in another subject
 
     def describe(self):
         return f"{self.full_name}, peer tutor ({self.program})"

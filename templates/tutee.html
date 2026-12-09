@@ -57,6 +57,14 @@
   </section>
 </div>
 
+{% if current_user.addable_role() == 'tutor' %}
+<aside class="card add-role" aria-labelledby="add-role-title">
+  <h2 id="add-role-title">Want to tutor too?</h2>
+  <p>Add the tutor role to this account. Your requests and history stay, and a <strong>Tutee / Tutor</strong> switch appears at the top of every page. Next you'll choose the subjects you can teach and your free times.</p>
+  <button class="btn secondary" type="button" data-add-role="tutor">Also tutor</button>
+</aside>
+{% endif %}
+
 <dialog id="edit-dialog" aria-labelledby="edit-title">
   <h2 id="edit-title">Edit request</h2>
   <form id="edit-form" novalidate>

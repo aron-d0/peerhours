@@ -23,7 +23,14 @@
           <a href="{{ current_user.home_path() }}" {% if request.path == current_user.home_path() %}aria-current="page"{% endif %}>Dashboard</a>
           <a href="/subjects" {% if request.path == '/subjects' %}aria-current="page"{% endif %}>Subjects</a>
           <a href="/pipeline" {% if request.path == '/pipeline' %}aria-current="page"{% endif %}>Pipeline</a>
-          <span class="who">{{ current_user.full_name }} · {{ current_user.role }}</span>
+          {% if current_user.roles|length > 1 %}
+            <span class="who">{{ current_user.full_name }}</span>
+            <span class="role-switch" role="group" aria-label="Use PeerHours as">
+              {% for role in current_user.roles %}<button type="button" data-switch-role="{{ role }}" aria-pressed="{{ 'true' if role == current_user.role else 'false' }}">{{ role|capitalize }}</button>{% endfor %}
+            </span>
+          {% else %}
+            <span class="who">{{ current_user.full_name }} · {{ current_user.role }}</span>
+          {% endif %}
           <button type="button" class="btn small secondary linklike" data-logout>Log out</button>
         {% else %}
           <a href="/subjects" {% if request.path == '/subjects' %}aria-current="page"{% endif %}>Subjects</a>

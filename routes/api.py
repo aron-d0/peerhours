@@ -23,6 +23,7 @@ api = Blueprint("api", __name__, url_prefix="/api")
 def _login(user):
     session.clear()  # a fresh session on log-in prevents session fixation
     session["user_id"] = user.id
+    session["role"] = user.role
     session.permanent = True
 
 
@@ -52,6 +53,24 @@ def logout():
 @api_login_required()
 def me():
     return jsonify(user=g.user.to_dict())
+
+
+@api.post("/auth/me/roles")
+@api_login_required("tutee", "tutor")
+def add_my_role():
+    """A tutee also becomes a tutor (or the other way round) on the same account."""
+    role = json_body().get("role")
+    user = users.add_role(get_db(), g.user, role)
+    return jsonify(user=user.to_dict()), 201
+
+
+@api.put("/auth/me/role")
+@api_login_required()
+def switch_my_role():
+    """Act as another role the account holds; the page then opens that role's dashboard."""
+    user = users.switch_role(get_db(), g.user, json_body().get("role"))
+    session["role"] = user.role
+    return jsonify(user=user.to_dict(), redirect=user.home_path())
 
 
 # ---- Subjects ---------------------------------------------------------------
@@ -109,7 +128,7 @@ def update_my_profile():
 @api.get("/matches")
 @api_login_required("tutee")
 def matches():
-    found = requests_service.preview_matches(get_db(), request.args)
+    found = requests_service.preview_matches(get_db(), g.user, request.args)
     return jsonify(matches=found, count=len(found))
 
 

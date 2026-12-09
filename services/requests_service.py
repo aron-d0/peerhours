@@ -129,39 +129,49 @@ def check_session_slot(form, day, start, duration):
         form.error("start_time", "Sessions must start and end between 7:00 AM and 7:00 PM.")
 
 
-def _clash(conn, column, person_id, day, start, end, exclude_id=None):
-    """The first slot-holding request of this person that overlaps [start, end), or None."""
+def _clash(conn, person_id, day, start, end, exclude_id=None):
+    """The first slot-holding request of this person that overlaps [start, end), or None.
+
+    It looks at both sides: someone who is a tutee and a tutor can't be
+    getting help and giving it at the same time.
+    """
     return query_one(
         conn,
         f"""SELECT id, start_minute, duration_minutes FROM requests
-             WHERE {column} = ? AND session_date = ? AND status IN ({HOLDING_SQL}) AND id IS NOT ?
+             WHERE (tutee_id = ? OR tutor_id = ?) AND session_date = ? AND status IN ({HOLDING_SQL}) AND id IS NOT ?
                AND start_minute < ? AND start_minute + duration_minutes > ?""",
-        (person_id, day.isoformat(), *HOLDING, exclude_id, end, start),
+        (person_id, person_id, day.isoformat(), *HOLDING, exclude_id, end, start),
     )
 
 
 def _assert_no_clash(conn, tutee_id, tutor_id, day, start, duration, exclude_id=None):
     end = start + duration
-    if _clash(conn, "tutee_id", tutee_id, day, start, end, exclude_id):
-        raise ConflictError("You already have a session at that time. Pick another time or cancel the other one first.")
-    if _clash(conn, "tutor_id", tutor_id, day, start, end, exclude_id):
+    if _clash(conn, tutee_id, day, start, end, exclude_id):
+        raise ConflictError("You already have a session at that time (getting help or tutoring). Pick another time or cancel the other one first.")
+    if _clash(conn, tutor_id, day, start, end, exclude_id):
         raise ConflictError("That tutor was just booked for that time by someone else. Pick another tutor or time.")
 
 
-def _chosen_match(conn, tutor_id, query, exclude_id=None):
-    for match in find_matches(conn, query, exclude_request_id=exclude_id):
+def _refuse_self(tutee, tutor_id):
+    # Matching already leaves you out; this stops a hand-made request too.
+    if tutor_id == tutee.id:
+        raise ValidationError("Please fix the highlighted fields.", {"tutor_id": "You can't book yourself as your own tutor."})
+
+
+def _chosen_match(conn, tutee, tutor_id, query, exclude_id=None):
+    for match in find_matches(conn, query, exclude_request_id=exclude_id, tutee_id=tutee.id):
         if match["tutor"]["id"] == tutor_id:
             return match
     raise ConflictError("That tutor isn't available for this subject and time any more. Search again to see who is.")
 
 
-def preview_matches(conn, args):
+def preview_matches(conn, tutee, args):
     form = Form(dict(args))
     subject_id, day, start, duration = read_session_fields(form)
     check_session_slot(form, day, start, duration)
     form.check()
     ensure_subject_exists(conn, subject_id)
-    return find_matches(conn, MatchQuery(subject_id, day, start, duration))
+    return find_matches(conn, MatchQuery(subject_id, day, start, duration), tutee_id=tutee.id)
 
 
 def create_request(conn, tutee, data):
@@ -174,8 +184,9 @@ def create_request(conn, tutee, data):
     ensure_subject_exists(conn, subject_id)
 
     query = MatchQuery(subject_id, day, start, duration)
+    _refuse_self(tutee, tutor_id)
     _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration)
-    match = _chosen_match(conn, tutor_id, query)
+    match = _chosen_match(conn, tutee, tutor_id, query)
 
     with transaction(conn):
         _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration)  # the real guard, under the write lock
@@ -228,8 +239,9 @@ def edit_request(conn, tutee, request_id, data):
     ensure_subject_exists(conn, subject_id)
 
     query = MatchQuery(subject_id, day, start, duration)
+    _refuse_self(tutee, tutor_id)
     _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration, exclude_id=request_id)
-    match = _chosen_match(conn, tutor_id, query, exclude_id=request_id)
+    match = _chosen_match(conn, tutee, tutor_id, query, exclude_id=request_id)
 
     with transaction(conn):
         current = query_one(conn, "SELECT status FROM requests WHERE id = ?", (request_id,))
@@ -290,13 +302,15 @@ def change_status(conn, user, request_id, data):
         if wanted == "scheduled":
             day = row["session_date"]
             end = row["start_minute"] + row["duration_minutes"]
+            # Either side counts: a tutor who also gets help can't accept a
+            # session that overlaps one they booked as a tutee.
             other = query_one(
                 conn,
-                "SELECT id FROM requests WHERE tutor_id = ? AND session_date = ? AND status = 'scheduled' AND id != ? AND start_minute < ? AND start_minute + duration_minutes > ?",
-                (row["tutor_id"], day, request_id, end, row["start_minute"]),
+                "SELECT id FROM requests WHERE (tutor_id = ? OR tutee_id = ?) AND session_date = ? AND status = 'scheduled' AND id != ? AND start_minute < ? AND start_minute + duration_minutes > ?",
+                (row["tutor_id"], row["tutor_id"], day, request_id, end, row["start_minute"]),
             )
             if other:
-                raise ConflictError("You already accepted another session that overlaps this one.")
+                raise ConflictError("You already have another session that overlaps this one.")
         conn.execute(
             "UPDATE requests SET status = ?, status_note = ?, updated_at = ? WHERE id = ?",
             (wanted, note, stamp(), request_id),

@@ -70,6 +70,18 @@ test_tutor_outside_their_free_time_is_left_out (test_api_requests.MatchingEndpoi
 test_complete_workflow_counts_the_hours_once_confirmed (test_api_requests.WorkflowTests.test_complete_workflow_counts_the_hours_once_confirmed) ... ok
 test_coordinator_resolves_disputes (test_api_requests.WorkflowTests.test_coordinator_resolves_disputes) ... ok
 test_tutee_disputes_logged_hours (test_api_requests.WorkflowTests.test_tutee_disputes_logged_hours) ... ok
+test_coordinator_sees_both_roles_and_counts_them_once_each (test_api_roles.AddAndSwitchRoleTests.test_coordinator_sees_both_roles_and_counts_them_once_each) ... ok
+test_header_shows_a_switch_only_for_two_role_accounts (test_api_roles.AddAndSwitchRoleTests.test_header_shows_a_switch_only_for_two_role_accounts) ... ok
+test_log_in_lands_on_the_role_used_last (test_api_roles.AddAndSwitchRoleTests.test_log_in_lands_on_the_role_used_last) ... ok
+test_older_databases_get_each_account_its_role (test_api_roles.AddAndSwitchRoleTests.test_older_databases_get_each_account_its_role) ... ok
+test_signing_up_again_with_the_same_email_points_to_adding_the_role (test_api_roles.AddAndSwitchRoleTests.test_signing_up_again_with_the_same_email_points_to_adding_the_role) ... ok
+test_tutee_adds_tutor_role_then_switches_to_it (test_api_roles.AddAndSwitchRoleTests.test_tutee_adds_tutor_role_then_switches_to_it) ... ok
+test_tutor_can_add_the_tutee_role (test_api_roles.AddAndSwitchRoleTests.test_tutor_can_add_the_tutee_role) ... ok
+test_what_is_refused (test_api_roles.AddAndSwitchRoleTests.test_what_is_refused) ... ok
+test_a_tutor_busy_getting_help_is_left_out_of_other_matches (test_api_roles.SafetyRuleTests.test_a_tutor_busy_getting_help_is_left_out_of_other_matches) ... ok
+test_you_are_never_matched_with_yourself (test_api_roles.SafetyRuleTests.test_you_are_never_matched_with_yourself) ... ok
+test_you_cannot_accept_a_session_while_you_are_getting_help (test_api_roles.SafetyRuleTests.test_you_cannot_accept_a_session_while_you_are_getting_help) ... ok
+test_you_cannot_get_help_while_you_are_tutoring (test_api_roles.SafetyRuleTests.test_you_cannot_get_help_while_you_are_tutoring) ... ok
 test_booking_on_a_holiday_is_refused (test_holidays.HolidayEndpointTests.test_booking_on_a_holiday_is_refused) ... ok
 test_endpoint_reports_the_fallback_with_a_friendly_message (test_holidays.HolidayEndpointTests.test_endpoint_reports_the_fallback_with_a_friendly_message) ... ok
 test_endpoint_with_a_working_api (test_holidays.HolidayEndpointTests.test_endpoint_with_a_working_api) ... ok
@@ -136,6 +148,7 @@ test_serve_writes_the_hours_report (test_pipeline.ProcessStoreServeTests.test_se
 test_store_inserts_counted_paper_hours_and_skips_repeats (test_pipeline.ProcessStoreServeTests.test_store_inserts_counted_paper_hours_and_skips_repeats) ... ok
 test_process_must_be_overridden (test_pipeline.StageBaseTests.test_process_must_be_overridden) ... ok
 test_run_records_time_and_counts_even_when_a_stage_fails (test_pipeline.StageBaseTests.test_run_records_time_and_counts_even_when_a_stage_fails) ... ok
+test_a_person_cannot_log_hours_tutoring_themselves (test_pipeline.ValidateTests.test_a_person_cannot_log_hours_tutoring_themselves) ... ok
 test_each_bad_row_is_rejected_with_a_reason (test_pipeline.ValidateTests.test_each_bad_row_is_rejected_with_a_reason) ... ok
 test_good_row_passes (test_pipeline.ValidateTests.test_good_row_passes) ... ok
 test_one_bad_row_does_not_stop_the_others (test_pipeline.ValidateTests.test_one_bad_row_does_not_stop_the_others) ... ok
@@ -160,6 +173,6 @@ test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
 test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
 
 ----------------------------------------------------------------------
-Ran 160 tests in 30.675s
+Ran 173 tests in 44.150s
 
 OK

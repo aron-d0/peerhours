@@ -95,6 +95,13 @@ p { margin: 0 0 1em; }
 .nav a, .nav button.linklike { color: var(--chalk-ink); text-decoration: none; padding: 0.4rem 0.65rem; font-weight: 600; font-size: 0.98rem; }
 .nav a:hover, .nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 -3px 0 var(--hi); }
 .nav .who { font: 500 0.8rem var(--font-mono); opacity: 0.8; padding: 0 0.5rem; }
+.role-switch { display: inline-flex; border: 1px solid rgba(255, 255, 255, 0.35); margin-right: 0.35rem; }
+.role-switch button { background: transparent; border: 0; color: var(--chalk-ink); font: 600 0.85rem var(--font-body); padding: 0.35rem 0.7rem; cursor: pointer; }
+.role-switch button + button { border-left: 1px solid rgba(255, 255, 255, 0.35); }
+.role-switch button[aria-pressed="true"] { background: var(--hi); color: #1d2621; cursor: default; }
+.role-switch button:hover:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.1); }
+.card.add-role { margin-top: 1.5rem; border-left: 4px solid var(--hi); }
+.card.add-role h2 { margin-top: 0; }
 .theme-toggle { background: transparent; border: 1px solid rgba(255, 255, 255, 0.35); color: var(--chalk-ink); width: 2.4rem; height: 2.4rem; cursor: pointer; font-size: 1rem; }
 
 .wrap { width: min(1120px, 100% - 2rem); margin-inline: auto; }

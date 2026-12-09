@@ -135,7 +135,7 @@ WINDOW_CHOICES = (
 )
 
 TABLES = ("pipeline_rejections", "pipeline_stage_runs", "pipeline_runs", "outbox", "audit_log", "session_logs",
-          "requests", "availability", "tutor_subjects", "subjects", "users")
+          "requests", "availability", "tutor_subjects", "subjects", "user_roles", "users")
 
 
 def _people(rng, count, used):

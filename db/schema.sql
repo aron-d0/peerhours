@@ -5,6 +5,9 @@
 
 PRAGMA foreign_keys = ON;
 
+-- users.role is the role the account acts as by default (the one it signed
+-- up with, then the one it used last), so log-in lands there. Every role an
+-- account HOLDS is in user_roles: a student can be a tutee and a tutor.
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     role          TEXT    NOT NULL CHECK (role IN ('tutee', 'tutor', 'coordinator')),
@@ -17,6 +20,24 @@ CREATE TABLE IF NOT EXISTS users (
     is_active     INTEGER NOT NULL DEFAULT 1,
     created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS user_roles (
+    user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role     TEXT    NOT NULL CHECK (role IN ('tutee', 'tutor', 'coordinator')),
+    added_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, role)
+);
+
+-- Every new account holds the role it was created with, however it was
+-- created (sign-up, seed, the coordinator script, a test fixture).
+CREATE TRIGGER IF NOT EXISTS users_first_role AFTER INSERT ON users
+BEGIN
+    INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (NEW.id, NEW.role);
+END;
+
+-- Databases made before user_roles existed: give each account its role.
+INSERT OR IGNORE INTO user_roles (user_id, role)
+    SELECT id, role FROM users WHERE id NOT IN (SELECT user_id FROM user_roles);
 
 -- A subject may require another one first (Data Structures needs
 -- Programming 2, which needs Programming 1). Matching walks this chain.

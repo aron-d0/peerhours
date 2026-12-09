@@ -17,6 +17,9 @@ MIN_WINDOW_MINUTES = 30
 HOLDING = tuple(SLOT_HOLDING_STATUSES)
 HOLDING_SQL = ",".join("?" for _ in HOLDING)
 
+# Tutors are the accounts that hold the tutor role (some are also tutees).
+IS_TUTOR = "id IN (SELECT user_id FROM user_roles WHERE role = 'tutor')"
+
 
 def _availability(conn, tutor_ids):
     rows = query_all(
@@ -56,7 +59,7 @@ def _subjects(conn, tutor_ids):
 def list_tutors(conn, subject_id=None):
     rows = query_all(
         conn,
-        "SELECT id, full_name, program, year_level, bio FROM users WHERE role = 'tutor' AND is_active = 1 ORDER BY full_name",
+        f"SELECT id, full_name, program, year_level, bio FROM users WHERE {IS_TUTOR} AND is_active = 1 ORDER BY full_name",
     )
     ids = [row["id"] for row in rows]
     subjects, availability = _subjects(conn, ids), _availability(conn, ids)
@@ -73,7 +76,7 @@ def list_tutors(conn, subject_id=None):
 def get_tutor(conn, tutor_id):
     row = query_one(
         conn,
-        "SELECT id, full_name, email, program, year_level, bio FROM users WHERE id = ? AND role = 'tutor'",
+        f"SELECT id, full_name, email, program, year_level, bio FROM users WHERE id = ? AND {IS_TUTOR}",
         (tutor_id,),
     )
     if row is None:
@@ -149,9 +152,17 @@ def update_own_profile(conn, tutor, data):
     return get_tutor(conn, tutor.id)
 
 
-def find_matches(conn, query, exclude_request_id=None):
-    """Rank every active tutor for this request (see models/matching.py)."""
-    tutors = query_all(conn, "SELECT id, full_name, program, year_level, bio FROM users WHERE role = 'tutor' AND is_active = 1")
+def find_matches(conn, query, exclude_request_id=None, tutee_id=None):
+    """Rank every active tutor for this request (see models/matching.py).
+
+    The tutee asking is left out: a student who is also a tutor never sees
+    themselves in their own results.
+    """
+    tutors = query_all(
+        conn,
+        f"SELECT id, full_name, program, year_level, bio FROM users WHERE {IS_TUTOR} AND is_active = 1 AND id IS NOT ?",
+        (tutee_id,),
+    )
     if not tutors:
         return []
     ids = [row["id"] for row in tutors]
@@ -165,10 +176,12 @@ def find_matches(conn, query, exclude_request_id=None):
     busy = {}
     for row in query_all(
         conn,
-        f"SELECT tutor_id, start_minute, duration_minutes FROM requests WHERE session_date = ? AND status IN ({HOLDING_SQL}) AND id IS NOT ?",
+        f"SELECT tutor_id, tutee_id, start_minute, duration_minutes FROM requests WHERE session_date = ? AND status IN ({HOLDING_SQL}) AND id IS NOT ?",
         (day_iso, *HOLDING, exclude_request_id),
     ):
-        busy.setdefault(row["tutor_id"], []).append((row["start_minute"], row["start_minute"] + row["duration_minutes"]))
+        slot = (row["start_minute"], row["start_minute"] + row["duration_minutes"])
+        busy.setdefault(row["tutor_id"], []).append(slot)
+        busy.setdefault(row["tutee_id"], []).append(slot)  # a tutor who is getting help then is busy too
 
     monday = query.day - timedelta(days=query.day.weekday())
     sunday = monday + timedelta(days=6)

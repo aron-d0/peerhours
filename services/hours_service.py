@@ -12,7 +12,7 @@ def summaries(conn, tutor_id=None):
                COUNT(CASE WHEN l.counted = 1 THEN 1 END) AS sessions,
                COALESCE(SUM(CASE WHEN l.counted = 0 THEN l.minutes END), 0) AS pending_minutes
           FROM users u LEFT JOIN session_logs l ON l.tutor_id = u.id
-         WHERE u.role = 'tutor' {extra}
+         WHERE u.id IN (SELECT user_id FROM user_roles WHERE role = 'tutor') {extra}
          GROUP BY u.id ORDER BY minutes DESC, u.full_name
     """
     if tutor_id is None:

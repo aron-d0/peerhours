@@ -32,6 +32,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | --- | --- |
 | Tutee | Asks for help, picks a ranked tutor, edits or deletes a request while it's waiting, confirms or disputes logged hours. |
 | Peer tutor | Sets subjects and weekly free times, accepts or declines requests, logs session minutes, watches hours toward a certificate. |
+| *Both* | A student can be a tutee **and** a tutor on one account: "Also tutor" (or "Also get help") adds the other role, and a Tutee / Tutor switch in the header changes which one they're using. |
 | Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, manages subjects and accounts, imports paper logs, reads the notice outbox. |
 
 ## 3. Features
@@ -48,6 +49,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | **Processing pipeline page**: every stage's status, records in/out, run time, rejected rows. | ![Pipeline page](docs/screenshots/pipeline.png) |
 | **Holiday calendar** from Nager.Date on the home page; holidays block bookings. | ![Home page](docs/screenshots/home.png) |
 | **Validation** with a message under each field. | ![Sign-up validation errors](docs/screenshots/validation-errors.png) |
+| **One account, two roles.** A tutee who wants to tutor (or a tutor who needs help) adds the other role from their dashboard and switches in the header. They're never matched with themselves and can't be booked to give and get help at the same time; log-in lands on the role used last. | ![Tutor dashboard after adding the tutor role, with the Tutee / Tutor switch](docs/screenshots/two-roles.png) |
 | **Phone and dark mode.** | ![Tutor dashboard on a phone in dark mode](docs/screenshots/phone-dark-tutor.png) |
 
 Also: light/dark toggle, themed confirm dialogs (never the browser's `confirm()`), loading spinners on every button, toasts, keyboard-operable tabs, character counters, an audit log of every change, and custom error pages.
@@ -142,7 +144,7 @@ flowchart LR
 | # | Stage | Input | Output |
 | --- | --- | --- | --- |
 | 1 | Acquire (`AcquireStage`) | CSV file; holidays for each year in it | row dicts with their spreadsheet row numbers |
-| 2 | Validate (`ValidateStage`) | raw rows | rows passing every check; others rejected with a reason (unknown person or subject, bad/future date, Sunday, holiday, bad time, length outside 15–240 min, unsigned) |
+| 2 | Validate (`ValidateStage`) | raw rows | rows passing every check; others rejected with a reason (unknown person or subject, bad/future date, Sunday, holiday, bad time, length outside 15–240 min, unsigned, tutor and tutee the same person) |
 | 3 | Clean (`CleanStage`) | valid rows | normalised rows (e-mail case, codes, times as minutes); duplicates rejected using a `set` |
 | 4 | Process (`ProcessStage`) | clean rows | records with minutes, IDs and an import key; totals per tutor |
 | 5 | Store (`StoreStage`) | records | new `session_logs` rows (already-imported ones skipped); `clean_session_logs.csv`, `rejected_rows.csv` |
@@ -173,7 +175,7 @@ Each run is saved to `pipeline_runs`, `pipeline_stage_runs`, `pipeline_rejection
 | Classes, objects, constructors | `models/user.py` → `User.__init__`; `models/hours.py` → `HoursSummary`; `pipeline/stage.py` → `PipelineStage.__init__` |
 | `_protected` and `__private` | `models/user.py` → `self._first_name`, `self.__password_hash` (only readable through `check_password`); `pipeline/stage.py` → `self.__started_at` |
 | Inheritance | `User` → `Tutee`, `Tutor`, `Coordinator`; `MatchRule` → `SubjectRule`, `ScheduleRule`, `LoadRule`; `PipelineStage` → `RowCheckingStage` → `ValidateStage`, `CleanStage`; `ApiError` → `ValidationError` … |
-| Polymorphism | `User.home_path()` / `describe()` overridden per role, called without knowing the role (`routes/pages.py` → `app_home`); `Matcher.evaluate` calls `rule.score()` on each rule; `run_pipeline` calls `stage.run()` on each stage |
+| Polymorphism | `User.home_path()` / `describe()` / `role_to_add()` overridden per role, called without knowing the role (`routes/pages.py` → `app_home`); `Matcher.evaluate` calls `rule.score()` on each rule; `run_pipeline` calls `stage.run()` on each stage |
 | Git / GitHub | this repository: feature commits with explanatory bodies, `dev` and `main` branches |
 
 ## 8. REST API
@@ -185,7 +187,9 @@ Base path `/api`. JSON in and out. Every error has one shape: `{"error": "messag
 | POST | `/api/auth/register` | Sign up (tutee or tutor) and log in | `{"full_name","email","password","role","program","year_level"}` | `201 {"user":{…},"redirect":"/tutee"}` | anyone |
 | POST | `/api/auth/login` | Log in | `{"email","password"}` | `200 {"user":{…},"redirect":"/tutor"}` · `401 {"error":"That e-mail and password don't match an account."}` | anyone |
 | POST | `/api/auth/logout` | Log out | none | `204` | anyone |
-| GET | `/api/auth/me` | Current user | none | `200 {"user":{"id":1,"role":"tutee",…}}` | logged in |
+| GET | `/api/auth/me` | Current user | none | `200 {"user":{"id":1,"role":"tutee","roles":["tutee","tutor"],…}}` | logged in |
+| POST | `/api/auth/me/roles` | Add the other student role to this account | `{"role":"tutor"}` | `201 {"user":{"role":"tutee","roles":["tutee","tutor"],…}}` · `409` already held · `403` coordinator | tutee, tutor |
+| PUT | `/api/auth/me/role` | Switch the role you're using (also where the next log-in lands) | `{"role":"tutor"}` | `200 {"user":{…},"redirect":"/tutor"}` · `403` role not held | logged in |
 | GET | `/api/subjects` | Subjects with prerequisite chain and tutor count | none | `200 {"subjects":[{"code":"CC103","chain":["CC102","CC101"],"tutor_count":4}]}` | anyone |
 | GET | `/api/subjects/:id` | One subject | none | `200 {"subject":{…}}` | anyone |
 | POST | `/api/subjects` | Add a subject | `{"code","title","prerequisite_id"}` | `201 {"subject":{…}}` · `409` duplicate code | coordinator |
@@ -279,6 +283,7 @@ SQLite, schema in [`db/schema.sql`](db/schema.sql). Times are minutes after midn
 
 ```mermaid
 erDiagram
+    users ||--|{ user_roles : "holds (tutee, tutor or both)"
     users ||--o{ tutor_subjects : "tutor teaches"
     subjects ||--o{ tutor_subjects : ""
     subjects ||--o| subjects : "prerequisite"
@@ -298,13 +303,14 @@ erDiagram
 
 | Role | Accounts |
 | --- | --- |
-| Tutee | 25 |
+| Tutee | 25 (a student can hold both student roles; the seed starts everyone with one) |
 | Peer tutor | 22 |
 | Coordinator | 20 |
 
 | Table | Rows after seeding |
 | --- | --- |
 | users | 67 |
+| user_roles | 67 |
 | subjects | 26 |
 | tutor_subjects | 55 |
 | availability | 84 |
@@ -333,7 +339,7 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **160 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **173 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
@@ -346,6 +352,7 @@ python -m unittest discover -s tests -v 2> docs/test-results.txt
 | `test_api_auth_security.py` | sign-up, log-in, throttle, roles, pages; security headers, JSON 404/405/500, bad JSON, cross-site writes refused |
 | `test_api_requests.py` | the full workflow over HTTP; double booking, back-to-back, past/Sunday/too-far dates, campus hours, lengths; edit/delete; log-hours rules |
 | `test_transition_sweep.py` | **every** status change × every role through the real route (192 combinations) |
+| `test_api_roles.py` | one account as tutee and tutor: add a role, switch, log-in lands on the last role, refused cases (coordinator, unheld or duplicate role); never matched with yourself; no getting help while tutoring and no accepting while getting help; old databases get their roles |
 | `test_api_admin.py` | subjects CRUD and loop check, users, hours and certificates, tutor profile rules; the seed meets the 20-per-role / 20-per-table rule with no double bookings |
 
 The same 10 contract tests also run against the AI version: `python -m unittest discover -s ai-slop -v` ([`docs/test-results-slop.txt`](docs/test-results-slop.txt)).
@@ -385,7 +392,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 160 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 173 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).
