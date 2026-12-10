@@ -1,15 +1,35 @@
 """PeerHours: peer tutoring matching and service-hours log.
 
 Start it either way (both open http://127.0.0.1:5000):
-    python app.py
+    python app.py          (python3 app.py also works: it switches to .venv itself)
     flask --app app run --debug
 In production Railway runs:  gunicorn app:app
 """
 
 import logging
 import os
+import sys
+from pathlib import Path
 
-from flask import Flask, g, jsonify, render_template, request, session
+# Started with the computer's own Python (`python3 app.py`) instead of the
+# project's virtual environment? Flask is only installed inside .venv, so
+# run this same file again with .venv's Python. Then `python3 app.py` works
+# without typing `source .venv/bin/activate` first.
+_VENV = Path(__file__).resolve().with_name(".venv")
+_VENV_PYTHON = _VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+if __name__ == "__main__" and sys.prefix == sys.base_prefix and _VENV_PYTHON.exists():
+    os.execv(str(_VENV_PYTHON), [str(_VENV_PYTHON), *sys.argv])
+
+try:
+    from flask import Flask, g, jsonify, render_template, request, session
+except ModuleNotFoundError:
+    sys.exit(
+        "Flask isn't installed for this Python. Set the project up once:\n"
+        "    python3 -m venv .venv\n"
+        "    source .venv/bin/activate        (Windows: .venv\\Scripts\\activate)\n"
+        "    pip install -r requirements.txt\n"
+        "then run:  python app.py"
+    )
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 

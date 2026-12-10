@@ -253,7 +253,9 @@ python -m unittest discover -s tests -v
 python app.py                          # or: flask --app app run --debug
 ```
 
-Open **http://127.0.0.1:5000**. Other commands:
+Open **http://127.0.0.1:5000**. In a new terminal, run `source .venv/bin/activate` again before the other commands: it is what makes `python` and `pip` mean the project's own copies (on a Mac without it, `python` is "command not found" and Flask is missing). `python3 app.py` is the one exception: it switches to `.venv` by itself.
+
+Other commands:
 
 ```bash
 python -m pipeline.run                         # run the processing pipeline
