@@ -52,7 +52,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | **One account, two roles.** A tutee who wants to tutor (or a tutor who needs help) adds the other role from their dashboard and switches in the header. They're never matched with themselves and can't be booked to give and get help at the same time; log-in lands on the role used last. | ![Tutor dashboard after adding the tutor role, with the Tutee / Tutor switch](docs/screenshots/two-roles.png) |
 | **Phone and dark mode.** | ![Tutor dashboard on a phone in dark mode](docs/screenshots/phone-dark-tutor.png) |
 
-Also: light/dark toggle, themed confirm dialogs (never the browser's `confirm()`), loading spinners on every button, toasts, keyboard-operable tabs, character counters, an audit log of every change, and custom error pages.
+Also: a show/hide password (eye) button on every password box, light/dark toggle, themed confirm dialogs (never the browser's `confirm()`), loading spinners on every button, toasts, keyboard-operable tabs, character counters, an audit log of every change, and custom error pages.
 
 ## 4. Tech stack
 

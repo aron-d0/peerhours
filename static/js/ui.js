@@ -191,7 +191,41 @@
     });
   }
 
+  // Show / hide password: an eye button inside every password box. The
+  // password is only shown while the person asks for it, and is masked
+  // again before the form is sent (so the browser never saves it as text).
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+  function addRevealButtons(root) {
+    root.querySelectorAll('input[type="password"]').forEach(function (input) {
+      if (input.closest(".reveal-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "reveal-wrap";
+      input.insertAdjacentElement("beforebegin", wrap);
+      wrap.appendChild(input);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "reveal";
+      button.setAttribute("aria-controls", input.id);
+      function show(on) {
+        input.type = on ? "text" : "password";
+        button.innerHTML = on ? EYE_OFF : EYE;
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+        button.setAttribute("aria-label", on ? "Hide password" : "Show password");
+        button.title = on ? "Hide password" : "Show password";
+      }
+      show(false);
+      button.addEventListener("click", function () {
+        show(input.type === "password");
+        input.focus();
+      });
+      if (input.form) input.form.addEventListener("submit", function () { show(false); });
+      wrap.appendChild(button);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    addRevealButtons(document);
     const toggle = document.querySelector(".theme-toggle");
     if (toggle) {
       const label = function () {
