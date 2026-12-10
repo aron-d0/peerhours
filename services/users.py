@@ -159,23 +159,44 @@ def role_counts(conn):
 
 
 def update_user(conn, actor, user_id, data):
-    """Coordinator edit: name, program, year level, active/inactive."""
+    """Coordinator account management: name, e-mail, program, year level,
+    active/inactive, and optionally a new password (typed twice).
+
+    A blank password keeps the current one. A new password logs that person
+    out of every browser (see app.py, _load_user), except the coordinator's
+    own when they change their own.
+    """
     user = get_user(conn, user_id)
     form = Form(data)
     full_name = form.name("full_name", "Full name")
+    email = form.email() if data.get("email") not in (None, "") else user.email
     program = form.text("program", "Program", min_len=0, max_len=60, required=False)
     year_level = form.integer("year_level", "Year level", minimum=1, maximum=5, required=False)
     is_active = data.get("is_active", user.is_active)
     if not isinstance(is_active, bool):
         form.error("is_active", "Active must be true or false.")
+    new_password = data.get("password") or ""
+    confirm = data.get("password_confirm") or ""
+    if new_password or confirm:
+        if not new_password:
+            form.error("password", "Type the new password here too.")
+        else:
+            form.password("password")
+            if confirm != new_password:
+                form.error("password_confirm", "The two passwords don't match.")
     form.check()
     if user.id == actor.id and not is_active:
         raise ConflictError("You can't deactivate your own account.")
+    if email != user.email and query_one(conn, "SELECT 1 FROM users WHERE email = ? AND id != ?", (email, user_id)):
+        raise ConflictError("Another account already uses that e-mail.", {"email": "Already used by another account."})
 
     with transaction(conn):
         conn.execute(
-            "UPDATE users SET full_name = ?, program = ?, year_level = ?, is_active = ? WHERE id = ?",
-            (full_name, program or "", year_level, int(is_active), user_id),
+            "UPDATE users SET full_name = ?, email = ?, program = ?, year_level = ?, is_active = ? WHERE id = ?",
+            (full_name, email, program or "", year_level, int(is_active), user_id),
         )
-        audit.record(conn, actor.id, "user.update", f"user:{user_id}", {"is_active": is_active})
+        if new_password:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (User.hash_password(new_password), user_id))
+        # The audit entry says THAT the password changed, never what it is.
+        audit.record(conn, actor.id, "user.update", f"user:{user_id}", {"is_active": is_active, "password_changed": bool(new_password)})
     return get_user(conn, user_id)

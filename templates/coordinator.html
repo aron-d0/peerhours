@@ -45,7 +45,7 @@
   </form>
   <div data-subject-table></div>
 </div>
-<div role="tabpanel" id="panel-users" aria-labelledby="tab-users" class="card" hidden>
+<div role="tabpanel" id="panel-users" aria-labelledby="tab-users" class="card" hidden data-me="{{ current_user.id }}">
   <div class="field-row">
     <div class="field"><label for="role-filter">Role</label><select id="role-filter"><option value="">All</option><option value="tutee">Tutees</option><option value="tutor">Tutors</option><option value="coordinator">Coordinators</option></select></div>
     <div class="field"><label for="user-search">Search name or e-mail</label><input id="user-search" type="search" maxlength="60"></div>
@@ -57,4 +57,26 @@
   <p class="notice">Simulated e-mail: match notices are stored here instead of being sent (no mail provider is connected).</p>
   <div data-outbox></div>
 </div>
+
+<dialog id="user-dialog" aria-labelledby="user-dialog-title">
+  <h2 id="user-dialog-title">Edit account</h2>
+  <form id="user-form" novalidate>
+    <p class="form-error" role="alert"></p>
+    <div class="field"><label for="u-name">Full name</label><input id="u-name" name="full_name" maxlength="80" required autocomplete="off"></div>
+    <div class="field"><label for="u-email">E-mail</label><input id="u-email" name="email" type="email" maxlength="120" required autocomplete="off"></div>
+    <div class="field-row">
+      <div class="field"><label for="u-program">Program / office</label><input id="u-program" name="program" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="u-year">Year level</label>
+        <select id="u-year" name="year_level"><option value="">None</option>{% for y in range(1, 6) %}<option value="{{ y }}">{{ y }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <fieldset class="field password-change">
+      <legend>Change password</legend>
+      <p class="hint">Leave both blank to keep the current password. A new one logs this person out of every device.</p>
+      <div class="field"><label for="u-password">New password</label><input id="u-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></div>
+      <div class="field"><label for="u-password2">Confirm new password</label><input id="u-password2" name="password_confirm" type="password" maxlength="128" autocomplete="new-password"></div>
+    </fieldset>
+    <div class="actions"><button class="btn" type="submit">Save changes</button><button class="btn secondary" type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
 {% endblock %}

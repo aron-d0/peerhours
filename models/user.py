@@ -11,6 +11,8 @@ object is built for the role the person is acting as right now, so every
 permission check still asks one simple question; `roles` lists them all.
 """
 
+import hashlib
+
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -43,6 +45,15 @@ class User:
 
     def check_password(self, plain):
         return check_password_hash(self.__password_hash, plain)
+
+    def password_fingerprint(self):
+        """A short code that changes whenever the password changes.
+
+        The log-in cookie keeps it; once the password is changed the old
+        cookie no longer matches, so that person is logged out everywhere.
+        The hash itself still never leaves this object.
+        """
+        return hashlib.sha256(self.__password_hash.encode()).hexdigest()[:16]
 
     def can(self, permission):
         return permission in self.permissions

@@ -11,7 +11,7 @@ _INVISIBLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩﻿
 _SPACES = re.compile(r"[ \t]+")
 
 # Passwords are compared exactly as typed, so they are never "cleaned".
-SKIP_FIELDS = frozenset({"password", "current_password", "new_password"})
+SKIP_FIELDS = frozenset({"password", "password_confirm", "current_password", "new_password"})
 
 
 def clean_text(value):

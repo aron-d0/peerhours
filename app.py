@@ -75,7 +75,11 @@ def _load_user():
     if row is None or not row["is_active"]:
         session.clear()  # deleted or deactivated: their old cookie stops working at once
         return
-    g.user = load_user(get_db(), row, session.get("role"))  # the role chosen in this browser
+    user = load_user(get_db(), row, session.get("role"))  # the role chosen in this browser
+    if session.get("pw") != user.password_fingerprint():
+        session.clear()  # the password was changed since this browser logged in
+        return
+    g.user = user
 
 
 def _block_cross_site_writes():

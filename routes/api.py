@@ -24,6 +24,7 @@ def _login(user):
     session.clear()  # a fresh session on log-in prevents session fixation
     session["user_id"] = user.id
     session["role"] = user.role
+    session["pw"] = user.password_fingerprint()
     session.permanent = True
 
 
@@ -207,7 +208,10 @@ def list_users():
 @api.put("/users/<int:user_id>")
 @api_login_required("coordinator")
 def update_user(user_id):
-    return jsonify(user=users.update_user(get_db(), g.user, user_id, json_body()).to_dict())
+    user = users.update_user(get_db(), g.user, user_id, json_body())
+    if user.id == g.user.id:
+        session["pw"] = user.password_fingerprint()  # changing your own password keeps you logged in here
+    return jsonify(user=user.to_dict())
 
 
 @api.get("/outbox")

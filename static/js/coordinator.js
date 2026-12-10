@@ -172,15 +172,51 @@ document.addEventListener("DOMContentLoaded", function () {
       box.append(table(["Name", "E-mail", "Role", "Program / office", "Status", ""], data.users.map(function (u) {
         const toggle = PH.el("button", { type: "button", className: "btn small secondary", text: u.is_active ? "Deactivate" : "Reactivate" });
         toggle.addEventListener("click", function () { toggleUser(u, toggle); });
+        if (u.id === myId) toggle.disabled = true;  // you can't deactivate yourself
+        const edit = PH.el("button", { type: "button", className: "btn small", text: "Edit" });
+        edit.addEventListener("click", function () { openUserEdit(u); });
         return PH.el("tr", {}, [
           PH.el("td", { text: u.full_name }), PH.el("td", { className: "mono small", text: u.email }), PH.el("td", { text: u.roles.join(" + ") }),
           PH.el("td", { className: "small", text: u.program + (u.year_level ? ", year " + u.year_level : "") }),
           PH.el("td", {}, [PH.el("span", { className: "badge " + (u.is_active ? "confirmed" : "cancelled"), text: u.is_active ? "active" : "inactive" })]),
-          PH.el("td", {}, [toggle]),
+          PH.el("td", {}, [PH.el("div", { className: "actions" }, [edit, toggle])]),
         ]);
       }), "User accounts"));
     } catch (error) { fail(box, error); }
   }
+  // Edit an account: details and (optional) a new password, typed twice.
+  const myId = Number(document.getElementById("panel-users").dataset.me);
+  const userDialog = document.getElementById("user-dialog");
+  const userForm = document.getElementById("user-form");
+  let editingUser = null;
+  userDialog.querySelector("[data-close]").addEventListener("click", function () { userDialog.close(); });
+  function openUserEdit(u) {
+    editingUser = u;
+    PH.clearErrors(userForm);
+    userForm.reset();
+    document.getElementById("user-dialog-title").textContent = "Edit " + u.full_name + (u.id === myId ? " (you)" : "");
+    userForm.elements.full_name.value = u.full_name;
+    userForm.elements.email.value = u.email;
+    userForm.elements.program.value = u.program || "";
+    userForm.elements.year_level.value = u.year_level ? String(u.year_level) : "";
+    userDialog.showModal();
+  }
+  userForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    PH.busy(userForm.querySelector("[type=submit]"), async function () {
+      PH.clearErrors(userForm);
+      const body = PH.formToObject(userForm);
+      body.year_level = body.year_level ? Number(body.year_level) : null;
+      body.is_active = editingUser.is_active;
+      try {
+        const data = await PH.api("/users/" + editingUser.id, { method: "PUT", body: body });
+        userDialog.close();
+        PH.toast(body.password ? "Saved. " + data.user.full_name + "'s password was changed." : "Account saved.");
+        loadUsers();
+      } catch (error) { PH.showErrors(userForm, error); }
+    });
+  });
+
   async function toggleUser(u, button) {
     const ok = await PH.confirmDialog({
       title: (u.is_active ? "Deactivate " : "Reactivate ") + u.full_name + "?",

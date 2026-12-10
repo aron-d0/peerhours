@@ -60,6 +60,65 @@ class UserAdminTests(AppTestCase):
         self.assertError(self.client.put(f"/api/users/{self.coord}", json={"full_name": "Cora Ramos", "is_active": False}), 409)
 
 
+class AccountManagementTests(AppTestCase):
+    """The coordinator edits any account's details and sets a new password."""
+
+    def edit(self, user_id, **body):
+        base = {"full_name": "Tom Lim", "email": "tom@test.example", "program": "BSCS", "year_level": 3, "is_active": True}
+        base.update(body)
+        return self.client.put(f"/api/users/{user_id}", json=base)
+
+    def test_edit_name_email_program_and_year(self):
+        self.login_as("coordinator")
+        user = self.edit(self.tutor2, full_name="Tomas Lim", email="Tomas.Lim@Test.Example", program="BSIT", year_level=4).get_json()["user"]
+        self.assertEqual((user["full_name"], user["email"], user["program"], user["year_level"]), ("Tomas Lim", "tomas.lim@test.example", "BSIT", 4))
+
+    def test_new_password_works_at_once_and_logs_the_person_out_everywhere(self):
+        their_browser = self.app.test_client()
+        their_browser.post("/api/auth/login", json={"email": "tom@test.example", "password": "secret123"})
+        self.assertEqual(their_browser.get("/api/auth/me").status_code, 200)
+
+        self.login_as("coordinator")
+        response = self.edit(self.tutor2, password="fresh-pass-1", password_confirm="fresh-pass-1")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("password", str(response.get_json()))
+        self.assertEqual(their_browser.get("/api/auth/me").status_code, 401)  # the old log-in no longer works
+
+        login = lambda password: self.app.test_client().post("/api/auth/login", json={"email": "tom@test.example", "password": password})
+        self.assertEqual(login("secret123").status_code, 401)
+        self.assertEqual(login("fresh-pass-1").status_code, 200)
+        detail = self.conn.execute("SELECT detail FROM audit_log WHERE action = 'user.update' ORDER BY id DESC").fetchone()[0]
+        self.assertIn('"password_changed": true', detail)
+        self.assertNotIn("fresh-pass-1", detail)  # the log says THAT it changed, never what to
+
+    def test_coordinator_changes_own_password_and_stays_logged_in(self):
+        self.login_as("coordinator")
+        body = {"full_name": "Cora Ramos", "email": "cora@test.example", "program": "Student Services", "is_active": True}
+        response = self.client.put(f"/api/users/{self.coord}", json=dict(body, password="new-coord-pass", password_confirm="new-coord-pass"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+    def test_blank_password_keeps_the_old_one(self):
+        self.login_as("coordinator")
+        self.assertEqual(self.edit(self.tutor2, full_name="Tom B. Lim", password="", password_confirm="").status_code, 200)
+        self.assertEqual(self.app.test_client().post("/api/auth/login", json={"email": "tom@test.example", "password": "secret123"}).status_code, 200)
+
+    def test_mismatched_missing_short_or_taken_values_are_refused(self):
+        self.login_as("coordinator")
+        fields = lambda **body: self.edit(self.tutor2, **body).get_json().get("fields", {})
+        self.assertEqual(list(fields(password="fresh-pass-1", password_confirm="different1")), ["password_confirm"])
+        self.assertEqual(list(fields(password_confirm="fresh-pass-1")), ["password"])
+        self.assertIn("password", fields(password="short", password_confirm="short"))
+        self.assertIn("email", fields(email="not-an-email"))
+        taken = self.edit(self.tutor2, email="ana@test.example")
+        self.assertError(taken, 409, "already uses")
+        self.assertIn("email", taken.get_json()["fields"])
+
+    def test_only_coordinators_manage_accounts(self):
+        self.login_as("tutor2")
+        self.assertError(self.edit(self.tutor2, full_name="Changed Name"), 403)
+
+
 class HoursApiTests(AppTestCase):
     def test_hours_certificates_and_outbox(self):
         for _ in range(21):  # 21 confirmed hours -> Bronze

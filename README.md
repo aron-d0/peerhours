@@ -33,7 +33,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | Tutee | Asks for help, picks a ranked tutor, edits or deletes a request while it's waiting, confirms or disputes logged hours. |
 | Peer tutor | Sets subjects and weekly free times, accepts or declines requests, logs session minutes, watches hours toward a certificate. |
 | *Both* | A student can be a tutee **and** a tutor on one account: "Also tutor" (or "Also get help") adds the other role, and a Tutee / Tutor switch in the header changes which one they're using. |
-| Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, manages subjects and accounts, imports paper logs, reads the notice outbox. |
+| Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, manages subjects and accounts (edit details, set a new password, deactivate), imports paper logs, reads the notice outbox. |
 
 ## 3. Features
 
@@ -209,7 +209,7 @@ Base path `/api`. JSON in and out. Every error has one shape: `{"error": "messag
 | GET | `/api/hours` | Own hours summary + log (tutor) or all tutors (coordinator) | none | `200 {"summary":{"display":"21 h 30 min","tier":"Bronze",…}}` | tutor, coordinator |
 | GET | `/api/certificates` | Tutors per certificate tier | none | `200 {"tiers":[{"tier":"Gold","hours":80,"tutors":[…]}]}` | coordinator |
 | GET | `/api/users?role=&q=` | Accounts and counts per role | none | `200 {"users":[…],"counts":{"tutee":25,…}}` | coordinator |
-| PUT | `/api/users/:id` | Edit or (de)activate an account | `{"full_name","program","year_level","is_active"}` | `200 {"user":{…}}` | coordinator |
+| PUT | `/api/users/:id` | Edit an account: name, e-mail, program, year, (de)activate, new password | `{"full_name","email","program","year_level","is_active","password"?,"password_confirm"?}` (blank password keeps the old one) | `200 {"user":{…}}` · `400` passwords differ · `409` e-mail taken | coordinator |
 | GET | `/api/outbox` | Simulated e-mail notices | none | `200 {"messages":[…]}` | coordinator |
 | GET | `/api/audit` | Recent audit log | none | `200 {"entries":[…]}` | coordinator |
 | GET | `/api/pipeline/runs/latest` | Last pipeline run, stages, rejections | none | `200 {"run":{"records_in":33,"records_out":22,"rejected":11,"stages":[…]}}` | anyone |
@@ -339,7 +339,7 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **173 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **179 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
@@ -353,7 +353,7 @@ python -m unittest discover -s tests -v 2> docs/test-results.txt
 | `test_api_requests.py` | the full workflow over HTTP; double booking, back-to-back, past/Sunday/too-far dates, campus hours, lengths; edit/delete; log-hours rules |
 | `test_transition_sweep.py` | **every** status change × every role through the real route (192 combinations) |
 | `test_api_roles.py` | one account as tutee and tutor: add a role, switch, log-in lands on the last role, refused cases (coordinator, unheld or duplicate role); never matched with yourself; no getting help while tutoring and no accepting while getting help; old databases get their roles |
-| `test_api_admin.py` | subjects CRUD and loop check, users, hours and certificates, tutor profile rules; the seed meets the 20-per-role / 20-per-table rule with no double bookings |
+| `test_api_admin.py` | subjects CRUD and loop check, users (editing details, new password logs the person out everywhere, mismatched or taken values refused), hours and certificates, tutor profile rules; the seed meets the 20-per-role / 20-per-table rule with no double bookings |
 
 The same 10 contract tests also run against the AI version: `python -m unittest discover -s ai-slop -v` ([`docs/test-results-slop.txt`](docs/test-results-slop.txt)).
 
@@ -392,7 +392,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 173 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 179 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

@@ -1,3 +1,9 @@
+test_blank_password_keeps_the_old_one (test_api_admin.AccountManagementTests.test_blank_password_keeps_the_old_one) ... ok
+test_coordinator_changes_own_password_and_stays_logged_in (test_api_admin.AccountManagementTests.test_coordinator_changes_own_password_and_stays_logged_in) ... ok
+test_edit_name_email_program_and_year (test_api_admin.AccountManagementTests.test_edit_name_email_program_and_year) ... ok
+test_mismatched_missing_short_or_taken_values_are_refused (test_api_admin.AccountManagementTests.test_mismatched_missing_short_or_taken_values_are_refused) ... ok
+test_new_password_works_at_once_and_logs_the_person_out_everywhere (test_api_admin.AccountManagementTests.test_new_password_works_at_once_and_logs_the_person_out_everywhere) ... ok
+test_only_coordinators_manage_accounts (test_api_admin.AccountManagementTests.test_only_coordinators_manage_accounts) ... ok
 test_hours_certificates_and_outbox (test_api_admin.HoursApiTests.test_hours_certificates_and_outbox) ... ok
 test_tutees_cannot_see_hours (test_api_admin.HoursApiTests.test_tutees_cannot_see_hours) ... ok
 test_demo_log_ins_use_placeholder_names_no_one_else_has (test_api_admin.SeedTests.test_demo_log_ins_use_placeholder_names_no_one_else_has) ... ok
@@ -173,6 +179,6 @@ test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
 test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
 
 ----------------------------------------------------------------------
-Ran 173 tests in 44.150s
+Ran 179 tests in 34.409s
 
 OK
