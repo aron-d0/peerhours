@@ -35,6 +35,19 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | *Both* | A student can be a tutee **and** a tutor on one account: "Also tutor" (or "Also get help") adds the other role, and a Tutee / Tutor switch in the header changes which one they're using. |
 | Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, manages subjects and accounts (edit details, set a new password, deactivate), imports paper logs, reads the notice outbox. |
 
+**Assumptions the case left open.** The case card names the features but not these numbers, so we chose realistic values. Each is one setting in the file shown, for a school to change.
+
+| Value | Where it is set |
+| --- | --- |
+| Campus hours: Monday to Saturday, 7:00 AM–7:00 PM (no Sundays; no holidays, from Nager.Date, as the case says) | `models/request.py` → `CAMPUS_OPEN`, `CAMPUS_CLOSE` |
+| Session length: 30 minutes to 3 hours, in 15-minute steps | `models/request.py` → `DURATION_MIN`, `DURATION_MAX`, `DURATION_STEP` |
+| Sessions can be booked up to 60 days ahead | `models/request.py` → `BOOK_AHEAD_DAYS` |
+| Match score: Subject 50 + Schedule 50 (minus 10 per step down a prerequisite chain) | `models/matching.py` → `SubjectRule`, `ScheduleRule` |
+| Hours count once the tutee confirms them; the coordinator settles disputes | `models/request.py` → `STATUS_TRANSITIONS` |
+| Paper-log rows accepted from 15 to 240 minutes | `pipeline/validate.py` → `MIN_MINUTES`, `MAX_MINUTES` |
+| Certificate list: every tutor with confirmed hours; the certificate states them | `models/hours.py` → `HoursSummary.has_certificate` |
+| Log-in limit: 8 failed tries per e-mail per 10 minutes | `services/users.py` → `MAX_FAILED_LOGINS` |
+
 ## 3. Features
 
 | Feature | Screenshot |
