@@ -52,6 +52,7 @@ test_campus_hours_boundaries (test_api_requests.BookingRuleTests.test_campus_hou
 test_cancelled_requests_free_the_slot (test_api_requests.BookingRuleTests.test_cancelled_requests_free_the_slot) ... ok
 test_duration_boundaries (test_api_requests.BookingRuleTests.test_duration_boundaries) ... ok
 test_past_sunday_and_far_future_dates (test_api_requests.BookingRuleTests.test_past_sunday_and_far_future_dates) ... ok
+test_search_says_at_once_when_you_already_have_a_session_then (test_api_requests.BookingRuleTests.test_search_says_at_once_when_you_already_have_a_session_then) ... ok
 test_topic_is_required_and_capped (test_api_requests.BookingRuleTests.test_topic_is_required_and_capped) ... ok
 test_tutee_cannot_be_in_two_sessions_at_once (test_api_requests.BookingRuleTests.test_tutee_cannot_be_in_two_sessions_at_once) ... ok
 test_tutor_cannot_be_double_booked (test_api_requests.BookingRuleTests.test_tutor_cannot_be_double_booked) ... ok
@@ -177,6 +178,6 @@ test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
 test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
 
 ----------------------------------------------------------------------
-Ran 177 tests in 30.537s
+Ran 178 tests in 30.492s
 
 OK

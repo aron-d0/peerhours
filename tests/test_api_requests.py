@@ -96,7 +96,9 @@ class BookingRuleTests(AppTestCase):
 
     def test_tutor_cannot_be_double_booked(self):
         self.insert_request("scheduled", tutee=self.tutee2, start=9 * 60 + 30)
-        self.assertError(self.client.post("/api/requests", json=self.request_body()), 409, "booked")
+        response = self.client.post("/api/requests", json=self.request_body())
+        self.assertError(response, 409, "booked")
+        self.assertIn("already booked", response.get_json()["fields"]["start_time"])  # shown under Start
 
     def test_back_to_back_sessions_are_fine(self):
         self.insert_request("scheduled", tutee=self.tutee2, start=10 * 60)
@@ -104,14 +106,25 @@ class BookingRuleTests(AppTestCase):
 
     def test_tutee_cannot_be_in_two_sessions_at_once(self):
         self.insert_request("pending", tutor=self.tutor2, subject=self.cc101, start=9 * 60)
-        self.assertError(self.client.post("/api/requests", json=self.request_body()), 409, "already have a session")
+        response = self.client.post("/api/requests", json=self.request_body())
+        self.assertError(response, 409, "already have a session")
+        self.assertIn("already have a session", response.get_json()["fields"]["start_time"])
+
+    def test_search_says_at_once_when_you_already_have_a_session_then(self):
+        self.insert_request("pending", tutor=self.tutor2, subject=self.cc101, start=9 * 60)
+        params = {"subject_id": self.cc103, "session_date": next_open_day().isoformat(), "start_time": "09:30", "duration_minutes": 60}
+        response = self.client.get("/api/matches", query_string=params)
+        self.assertError(response, 409, "already have a session")
+        self.assertIn("start_time", response.get_json()["fields"])
 
     def test_cancelled_requests_free_the_slot(self):
         self.insert_request("cancelled", tutee=self.tutee2, start=9 * 60)
         self.assertEqual(self.client.post("/api/requests", json=self.request_body()).status_code, 201)
 
     def test_tutor_not_qualified_for_the_subject(self):
-        self.assertError(self.client.post("/api/requests", json=self.request_body(tutor_id=self.tutor2, start_time="14:00")), 409, "isn't available")
+        response = self.client.post("/api/requests", json=self.request_body(tutor_id=self.tutor2, start_time="14:00"))
+        self.assertError(response, 409, "isn't available")
+        self.assertIn("start_time", response.get_json()["fields"])
 
     def test_past_sunday_and_far_future_dates(self):
         yesterday = (today() - timedelta(days=1)).isoformat()

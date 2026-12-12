@@ -92,7 +92,8 @@ document.addEventListener("DOMContentLoaded", function () {
         searchForm.reset();
         load();
       } catch (error) {
-        PH.toast(error.message, "error");
+        // Shown on this tutor's card, and under the form field it is about (e.g. Start).
+        PH.actionError(button, error.message);
         if (error.fields && Object.keys(error.fields).length) PH.showErrors(searchForm, error);
       }
     });

@@ -41,7 +41,7 @@
             await PH.api("/requests/" + req.id, { method: "DELETE" });
             PH.toast("Request deleted.");
             handlers.reload();
-          } catch (error) { PH.toast(error.message, "error"); }
+          } catch (error) { PH.actionError(del, error.message); }
         });
       });
       buttons.push(del);
@@ -84,8 +84,8 @@
         PH.toast(data.request.status_label + ".");
         reload();
       } catch (error) {
-        PH.toast(error.message, "error");
-        if (error.status === 409) reload();
+        // e.g. "You already have another session that overlaps this one." under the button pressed
+        PH.actionError(button, error.message);
       }
     });
   }

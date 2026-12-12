@@ -178,6 +178,21 @@
     select.value = value;
   }
 
+  /** A refusal shown right under the buttons that caused it (replaces the previous one there). */
+  function actionError(button, message) {
+    const note = el("p", { className: "form-error action-error", role: "alert", text: message });
+    const cell = button.closest("td");
+    if (cell) {
+      // In a table row: keep it inside the same cell, under the buttons.
+      cell.querySelectorAll(".action-error").forEach(function (node) { node.remove(); });
+      cell.append(note);
+      return;
+    }
+    const row = button.closest(".actions") || button.parentElement;
+    row.parentElement.querySelectorAll(":scope > .action-error").forEach(function (node) { node.remove(); });
+    row.insertAdjacentElement("afterend", note);
+  }
+
   function initTabs(root) {
     const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
     function select(tab) {
@@ -307,5 +322,5 @@
     initCounters();
   });
 
-  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs, timeSelect, setTime };
+  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs, timeSelect, setTime, actionError };
 })();

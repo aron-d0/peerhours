@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", function () {
         await PH.api("/subjects/" + s.id, { method: "DELETE" });
         PH.toast(s.code + " deleted.");
         loadSubjects();
-      } catch (error) { PH.toast(error.message, "error"); }
+      } catch (error) { PH.actionError(button, error.message); }
     });
   }
 
@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", function () {
         await PH.api("/users/" + u.id, { method: "PUT", body: { full_name: u.full_name, program: u.program, year_level: u.year_level, is_active: !u.is_active } });
         PH.toast(u.full_name + (u.is_active ? " deactivated." : " reactivated."));
         loadUsers();
-      } catch (error) { PH.toast(error.message, "error"); }
+      } catch (error) { PH.actionError(button, error.message); }
     });
   }
   $("#role-filter").addEventListener("change", loadUsers);

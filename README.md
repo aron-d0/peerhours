@@ -65,7 +65,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | **One account, two roles.** A tutee who wants to tutor (or a tutor who needs help) adds the other role from their dashboard and switches in the header. They're never matched with themselves and can't be booked to give and get help at the same time; log-in lands on the role used last. | ![Tutor dashboard after adding the tutor role, with the Tutee / Tutor switch](docs/screenshots/two-roles.png) |
 | **Phone and dark mode.** | ![Tutor dashboard on a phone in dark mode](docs/screenshots/phone-dark-tutor.png) |
 
-Also: a show/hide password (eye) button on every password box, light/dark toggle, themed confirm dialogs (never the browser's `confirm()`), loading spinners on every button, toasts, keyboard-operable tabs, character counters, an audit log of every change, and custom error pages.
+Also: every conflict is shown where it happens (a time you or the tutor already have booked appears under Start and on the tutor's card; a taken e-mail or subject code under its field; refused actions under their button), a show/hide password (eye) button on every password box, light/dark toggle, themed confirm dialogs (never the browser's `confirm()`), loading spinners on every button, toasts, keyboard-operable tabs, character counters, an audit log of every change, and custom error pages.
 
 ## 4. Tech stack
 
@@ -354,7 +354,7 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **177 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **178 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
@@ -407,7 +407,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 177 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 178 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

@@ -146,10 +146,17 @@ def _clash(conn, person_id, day, start, end, exclude_id=None):
 
 def _assert_no_clash(conn, tutee_id, tutor_id, day, start, duration, exclude_id=None):
     end = start + duration
+    # Each conflict names the field it is about, so the page shows it right there.
     if _clash(conn, tutee_id, day, start, end, exclude_id):
-        raise ConflictError("You already have a session at that time (getting help or tutoring). Pick another time or cancel the other one first.")
+        raise ConflictError(
+            "You already have a session at that time (getting help or tutoring). Pick another time or cancel the other one first.",
+            {"start_time": "You already have a session at this time."},
+        )
     if _clash(conn, tutor_id, day, start, end, exclude_id):
-        raise ConflictError("That tutor was just booked for that time by someone else. Pick another tutor or time.")
+        raise ConflictError(
+            "That tutor was just booked for that time by someone else. Pick another tutor or time.",
+            {"start_time": "That tutor is already booked at this time."},
+        )
 
 
 def _refuse_self(tutee, tutor_id):
@@ -162,7 +169,10 @@ def _chosen_match(conn, tutee, tutor_id, query, exclude_id=None):
     for match in find_matches(conn, query, exclude_request_id=exclude_id, tutee_id=tutee.id):
         if match["tutor"]["id"] == tutor_id:
             return match
-    raise ConflictError("That tutor isn't available for this subject and time any more. Search again to see who is.")
+    raise ConflictError(
+        "That tutor isn't available for this subject and time any more. Search again to see who is.",
+        {"start_time": "That tutor isn't free at this time any more."},
+    )
 
 
 def preview_matches(conn, tutee, args):
@@ -171,6 +181,12 @@ def preview_matches(conn, tutee, args):
     check_session_slot(form, day, start, duration)
     form.check()
     ensure_subject_exists(conn, subject_id)
+    # Say so before listing tutors: the tutee is already in a session (as tutee or tutor) then.
+    if _clash(conn, tutee.id, day, start, start + duration):
+        raise ConflictError(
+            "You already have a session at that time (getting help or tutoring). Pick another time or cancel the other one first.",
+            {"start_time": "You already have a session at this time."},
+        )
     return find_matches(conn, MatchQuery(subject_id, day, start, duration), tutee_id=tutee.id)
 
 
