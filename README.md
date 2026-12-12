@@ -22,7 +22,7 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 
 1. Match a tutee with a peer tutor by **subject** and **schedule**, ranked so the best fit is first and no tutor is double-booked.
 2. Keep an honest **session log**: hours count only after the tutee (or a coordinator) confirms them.
-3. Give the student services office a **service-hours summary and certificate list** (Bronze 20 h, Silver 40 h, Gold 80 h).
+3. Give the student services office a **service-hours summary and certificate list**: every tutor with confirmed hours gets a printable certificate stating those hours.
 4. Import last term's **paper logbook** through a processing pipeline that rejects bad rows with a reason.
 5. Never book a session on a **Philippine public holiday** (Nager.Date API) or a Sunday.
 
@@ -39,12 +39,12 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 
 | Feature | Screenshot |
 | --- | --- |
-| **Ranked matching.** Subject (prerequisite chains included), free time, and weekly workload each add points; tutors who are already booked or not free are left out. | ![Tutee search with ranked tutor cards](docs/screenshots/tutee-matches.png) |
+| **Ranked matching** by subject (prerequisite chains included) and schedule, 50 points each; tutors who are already booked or not free are left out. | ![Tutee search with ranked tutor cards](docs/screenshots/tutee-matches.png) |
 | **Tutee dashboard.** Upcoming sessions, hours to confirm, history; edit or delete a request while it's pending. | ![Tutee dashboard](docs/screenshots/tutee-dashboard.png) |
-| **Tutor dashboard.** Requests to accept or decline, schedule, hours log, progress ruler to the next certificate. | ![Tutor dashboard](docs/screenshots/tutor-dashboard.png) |
+| **Tutor dashboard.** Requests to accept or decline, schedule, hours log, confirmed hours so far. | ![Tutor dashboard](docs/screenshots/tutor-dashboard.png) |
 | **Tutor profile.** Subjects and weekly free-time blocks (overlaps and out-of-hours blocks refused). | ![Tutor profile editor](docs/screenshots/tutor-profile.png) |
-| **Coordinator hours summary** with tiers and hours waiting for confirmation. | ![Coordinator hours table](docs/screenshots/coordinator-hours.png) |
-| **Certificate list** grouped by tier, each with a printable certificate. | ![Certificates by tier](docs/screenshots/coordinator-certificates.png) |
+| **Coordinator hours summary**: confirmed hours, sessions and hours waiting for confirmation per tutor. | ![Coordinator hours table](docs/screenshots/coordinator-hours.png) |
+| **Certificate list**: every tutor with confirmed hours, each with a printable certificate. | ![Certificate list](docs/screenshots/coordinator-certificates.png) |
 | **Match notices** (simulated e-mail) in the outbox. | ![Outbox](docs/screenshots/coordinator-outbox.png) |
 | **Processing pipeline page**: every stage's status, records in/out, run time, rejected rows. | ![Pipeline page](docs/screenshots/pipeline.png) |
 | **Holiday calendar** from Nager.Date on the home page; holidays block bookings. | ![Home page](docs/screenshots/home.png) |
@@ -159,12 +159,12 @@ Each run is saved to `pipeline_runs`, `pipeline_stage_runs`, `pipeline_rejection
 | Variables and data types | `config.py` → `Config` (str, float, bool); `models/hours.py` → `HoursSummary.to_dict` (int, str, None, dict) |
 | Comments | every module; e.g. `db/__init__.py` → `transaction` explains why `BEGIN IMMEDIATE` |
 | Input | `scripts/create_coordinator.py` → `ask`, `main` (`input()`, `getpass`) |
-| Arithmetic incl. `//`, `%`, `**` | `services/timeutil.py` → `format_time` (`//`, `%`); `models/hours.py` → `HoursSummary.hours`, `leftover_minutes`; `models/matching.py` → `LoadRule.score` (`0.5 ** load`) |
+| Arithmetic incl. `//`, `%`, `**` | `services/timeutil.py` → `format_time` (`//`, `%`); `models/hours.py` → `HoursSummary.hours`, `leftover_minutes`; `services/requests_service.py` → `read_session_fields` (`10**9`, the largest id accepted) |
 | Strings and string methods | `services/text.py` → `clean_text`; `pipeline/clean.py` → `CleanStage.check_row` (`strip`, `lower`, `upper`, `replace`); f-strings in `services/requests_service.py` |
 | if / elif / else | `services/requests_service.py` → `check_session_slot`; `services/timeutil.py` → `format_duration` |
 | while / for, break / continue | `pipeline/stage.py` → `RowCheckingStage.process` (`for` + `continue`); `scripts/create_coordinator.py` → `main` (`while True` + `continue`/`break`); `services/users.py` → `_too_many_failures` (`while`); `scripts/seed.py` → `_seed_sessions` (`break`) |
 | Lists | `services/tutors.py` → `list_tutors`; `models/matching.py` → `Matcher.rank` (sort with a key) |
-| Tuples | `models/hours.py` → `CERTIFICATE_TIERS`; `models/request.py` → `STATUS_TRANSITIONS` values; `models/matching.py` → `Score`, `MatchQuery` (named tuples) |
+| Tuples | `models/request.py` → `STATUS_TRANSITIONS` values; `models/matching.py` → `DEFAULT_RULES`; `models/matching.py` → `Score`, `MatchQuery` (named tuples) |
 | Dictionaries | `models/request.py` → `STATUS_TRANSITIONS`, `ROLE_TRANSITIONS`, `STATUS_LABELS`; `models/subjects.py` → `covered_subjects` |
 | Sets | `pipeline/clean.py` → duplicate check (`self._seen`); `services/validation.py` → `Form.id_list`; `pipeline/acquire.py` → years in the file; `models/user.py` → `permissions` (frozenset) |
 | Functions | `services/timeutil.py` → `parse_time`, `overlaps`; `models/request.py` → `assert_transition` |
@@ -174,7 +174,7 @@ Each run is saved to `pipeline_runs`, `pipeline_stage_runs`, `pipeline_rejection
 | Recursion (justified) | `models/subjects.py` → `prerequisite_chain`: prerequisite chains have no fixed length, so the code follows the data's shape. Base cases: no prerequisite, or a subject already visited (stops a mistaken A→B→A loop). |
 | Classes, objects, constructors | `models/user.py` → `User.__init__`; `models/hours.py` → `HoursSummary`; `pipeline/stage.py` → `PipelineStage.__init__` |
 | `_protected` and `__private` | `models/user.py` → `self._first_name`, `self.__password_hash` (only readable through `check_password`); `pipeline/stage.py` → `self.__started_at` |
-| Inheritance | `User` → `Tutee`, `Tutor`, `Coordinator`; `MatchRule` → `SubjectRule`, `ScheduleRule`, `LoadRule`; `PipelineStage` → `RowCheckingStage` → `ValidateStage`, `CleanStage`; `ApiError` → `ValidationError` … |
+| Inheritance | `User` → `Tutee`, `Tutor`, `Coordinator`; `MatchRule` → `SubjectRule`, `ScheduleRule`; `PipelineStage` → `RowCheckingStage` → `ValidateStage`, `CleanStage`; `ApiError` → `ValidationError` … |
 | Polymorphism | `User.home_path()` / `describe()` / `role_to_add()` overridden per role, called without knowing the role (`routes/pages.py` → `app_home`); `Matcher.evaluate` calls `rule.score()` on each rule; `run_pipeline` calls `stage.run()` on each stage |
 | Git / GitHub | this repository: feature commits with explanatory bodies, `dev` and `main` branches |
 
@@ -206,8 +206,8 @@ Base path `/api`. JSON in and out. Every error has one shape: `{"error": "messag
 | DELETE | `/api/requests/:id` | Delete a pending request | none | `204` · `409` cancel it instead | tutee (owner) |
 | PUT | `/api/requests/:id/status` | Accept, decline, cancel, no-show, confirm, dispute, void | `{"status":"scheduled","note":""}` | `200 {"request":{…}}` · `403` role can't · `409` workflow can't | by role (see `ROLE_TRANSITIONS`) |
 | POST | `/api/requests/:id/log` | Log session minutes | `{"minutes":75,"notes":"…"}` | `201 {"request":{"status":"logged",…}}` | tutor (owner) |
-| GET | `/api/hours` | Own hours summary + log (tutor) or all tutors (coordinator) | none | `200 {"summary":{"display":"21 h 30 min","tier":"Bronze",…}}` | tutor, coordinator |
-| GET | `/api/certificates` | Tutors per certificate tier | none | `200 {"tiers":[{"tier":"Gold","hours":80,"tutors":[…]}]}` | coordinator |
+| GET | `/api/hours` | Own hours summary + log (tutor) or all tutors (coordinator) | none | `200 {"summary":{"display":"21 h 30 min","sessions":18,…}}` | tutor, coordinator |
+| GET | `/api/certificates` | Certificate list: tutors with confirmed hours | none | `200 {"tutors":[{"full_name":"…","display":"92 h 00 min","sessions":…}]}` | coordinator |
 | GET | `/api/users?role=&q=` | Accounts and counts per role | none | `200 {"users":[…],"counts":{"tutee":25,…}}` | coordinator |
 | PUT | `/api/users/:id` | Edit an account: name, e-mail, program, year, (de)activate, new password | `{"full_name","email","program","year_level","is_active","password"?,"password_confirm"?}` (blank password keeps the old one) | `200 {"user":{…}}` · `400` passwords differ · `409` e-mail taken | coordinator |
 | GET | `/api/outbox` | Simulated e-mail notices | none | `200 {"messages":[…]}` | coordinator |
@@ -341,14 +341,14 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **179 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.) **177 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
 | File | Covers |
 | --- | --- |
 | `test_pipeline.py` | every stage: positive, negative and boundary (e.g. 15 and 240 minutes pass, 14 and 241 fail; header-only file); failed stage → later stages skipped; running twice never double-counts |
-| `test_models.py` | User subclasses (overridden `home_path`/`describe`, inherited `check_password`, private hash); workflow table; each `MatchRule` (overridden `score`, inherited `describe`); recursion base cases; tier boundaries |
+| `test_models.py` | User subclasses (overridden `home_path`/`describe`, inherited `check_password`, private hash); workflow table; each `MatchRule` (overridden `score`, inherited `describe`); recursion base cases; matching uses subject and schedule only; certificate from one confirmed minute |
 | `test_utils_and_exceptions.py` | `assertRaises` for **every** custom exception; time parsing, text cleaning, `Form` |
 | `test_holidays.py` | Nager.Date with `mock.patch`: success, cache, timeout, HTTP error, connection error, bad JSON, retry pause, fallback; booking on a holiday refused |
 | `test_api_auth_security.py` | sign-up, log-in, throttle, roles, pages; security headers, JSON 404/405/500, bad JSON, cross-site writes refused |
@@ -387,14 +387,14 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Area | AI slop | Engineered |
 | --- | --- | --- |
 | Code structure | one 90-line file, global lists | packages by job: routes, services, models, pipeline, db |
-| Readability | emoji comments that repeat the code | named rules (`STATUS_TRANSITIONS`, tiers); comments say why |
+| Readability | emoji comments that repeat the code | named rules (`STATUS_TRANSITIONS`, `ROLE_TRANSITIONS`); comments say why |
 | Validation | none | `Form` on every POST/PUT; calendar, hours, length rules |
 | Error handling | `200 {"success": false}`; raw exception text | custom exceptions → correct codes; one `{"error"}` format |
 | Security | no log-in, hard-coded secret, `debug=True` | hashed passwords, roles, ownership, CSP, throttle, `.env` |
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 179 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 177 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

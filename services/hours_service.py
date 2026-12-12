@@ -1,7 +1,7 @@
 """Service-hours summaries, the certificate list and the outbox view."""
 
 from db import query_all
-from models.hours import CERTIFICATE_TIERS, HoursSummary
+from models.hours import HoursSummary
 
 
 def summaries(conn, tutor_id=None):
@@ -23,12 +23,8 @@ def summaries(conn, tutor_id=None):
 
 
 def certificate_list(conn):
-    """Tutors who reached a tier, grouped by tier (Gold first)."""
-    groups = {name: [] for name, _hours in CERTIFICATE_TIERS}
-    for summary in summaries(conn):
-        if summary.tier:
-            groups[summary.tier].append(summary.to_dict())
-    return [{"tier": name, "hours": hours, "tutors": groups[name]} for name, hours in CERTIFICATE_TIERS]
+    """Every tutor with confirmed service hours, most hours first; each certificate states the hours."""
+    return [summary.to_dict() for summary in summaries(conn) if summary.has_certificate]
 
 
 def recent_logs(conn, tutor_id, limit=30):

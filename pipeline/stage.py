@@ -33,7 +33,6 @@ class PipelineContext:
     holiday_source: str = ""
     rejections: list = field(default_factory=list)  # [(row number, stage, reason)]
     totals: dict = field(default_factory=dict)  # tutor id -> minutes in this file (Process)
-    tier_preview: dict = field(default_factory=dict)
 
 
 class PipelineStage:

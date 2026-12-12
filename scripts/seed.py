@@ -10,7 +10,7 @@ What it creates (dates are relative to the day it runs):
 - tutors' subjects and weekly free times
 - about 8 weeks of past sessions (mostly confirmed, some waiting,
   disputed, declined, cancelled, no-show) and 3 weeks of upcoming ones
-- earlier-term hours for tutors, so the certificate tiers have people in them
+- earlier-term hours for tutors, so the certificate list has people on it
 - one pipeline run importing data/raw/paper_session_logs.csv
 """
 
@@ -319,7 +319,7 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
 
 
 def _seed_earlier_terms(conn, rng, tutor_ids, tutor_subjects, subject_ids, tutee_ids):
-    """Hours from earlier terms' paper logbooks, so every certificate tier has tutors in it."""
+    """Hours from earlier terms' paper logbooks, so the certificate list has tutors on it."""
     targets = [86, 52, 44, 31, 24, 21] + [rng.randint(3, 18) for _ in tutor_ids[6:]]
     for tutor, target_hours in zip(tutor_ids, targets):
         remaining = target_hours * 60

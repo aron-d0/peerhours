@@ -1,7 +1,5 @@
 """Tutor profiles (subjects and free times) and finding tutors for a request."""
 
-from datetime import timedelta
-
 from db import query_all, query_one, transaction
 from errors import NotFound, ValidationError
 from models.matching import Candidate, Matcher
@@ -183,17 +181,6 @@ def find_matches(conn, query, exclude_request_id=None, tutee_id=None):
         busy.setdefault(row["tutor_id"], []).append(slot)
         busy.setdefault(row["tutee_id"], []).append(slot)  # a tutor who is getting help then is busy too
 
-    monday = query.day - timedelta(days=query.day.weekday())
-    sunday = monday + timedelta(days=6)
-    load = {
-        row["tutor_id"]: row["n"]
-        for row in query_all(
-            conn,
-            f"SELECT tutor_id, COUNT(*) AS n FROM requests WHERE session_date BETWEEN ? AND ? AND status IN ({HOLDING_SQL}) AND id IS NOT ? GROUP BY tutor_id",
-            (monday.isoformat(), sunday.isoformat(), *HOLDING, exclude_request_id),
-        )
-    }
-
     weekday = query.day.weekday()
     candidates = []
     subject_lists = _subjects(conn, ids)
@@ -207,7 +194,6 @@ def find_matches(conn, query, exclude_request_id=None, tutee_id=None):
                 subject_depth=depth,
                 windows=tuple((w["start_minute"], w["end_minute"]) for w in availability.get(row["id"], []) if w["weekday"] == weekday),
                 busy=tuple(busy.get(row["id"], [])),
-                weekly_load=load.get(row["id"], 0),
             )
         )
     return Matcher().rank(candidates, query)

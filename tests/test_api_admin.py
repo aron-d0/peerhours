@@ -121,16 +121,18 @@ class AccountManagementTests(AppTestCase):
 
 class HoursApiTests(AppTestCase):
     def test_hours_certificates_and_outbox(self):
-        for _ in range(21):  # 21 confirmed hours -> Bronze
+        for _ in range(21):  # 21 confirmed hours
             self.conn.execute("INSERT INTO session_logs (tutor_id, session_date, minutes, counted, source) VALUES (?, '2026-09-01', 60, 1, 'paper')", (self.tutor,))
         self.conn.execute("INSERT INTO session_logs (tutor_id, session_date, minutes, counted) VALUES (?, '2026-09-02', 45, 0)", (self.tutor,))
         self.login_as("coordinator")
         tutors = {t["full_name"]: t for t in self.client.get("/api/hours").get_json()["tutors"]}
-        self.assertEqual((tutors["Tina Santos"]["hours"], tutors["Tina Santos"]["tier"], tutors["Tina Santos"]["pending_minutes"]), (21, "Bronze", 45))
-        tiers = {t["tier"]: t["tutors"] for t in self.client.get("/api/certificates").get_json()["tiers"]}
-        self.assertEqual([t["full_name"] for t in tiers["Bronze"]], ["Tina Santos"])
-        self.assertEqual(self.client.get(f"/certificate/{self.tutor}").status_code, 200)
-        self.assertEqual(self.client.get(f"/certificate/{self.tutor2}").status_code, 404)  # no tier yet
+        self.assertEqual((tutors["Tina Santos"]["hours"], tutors["Tina Santos"]["pending_minutes"]), (21, 45))
+        certificates = self.client.get("/api/certificates").get_json()["tutors"]
+        self.assertEqual([t["full_name"] for t in certificates], ["Tina Santos"])  # Tom has no confirmed hours
+        page = self.client.get(f"/certificate/{self.tutor}")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("21 hours 0 minutes", page.get_data(as_text=True))
+        self.assertEqual(self.client.get(f"/certificate/{self.tutor2}").status_code, 404)  # no confirmed hours yet
         self.assertEqual(self.client.get("/api/outbox").status_code, 200)
         self.assertEqual(self.client.get("/api/audit").status_code, 200)
 

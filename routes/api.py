@@ -193,7 +193,7 @@ def hours():
 @api.get("/certificates")
 @api_login_required("coordinator")
 def certificates():
-    return jsonify(tiers=hours_service.certificate_list(get_db()))
+    return jsonify(tutors=hours_service.certificate_list(get_db()))
 
 
 # ---- Coordinator tools ------------------------------------------------------

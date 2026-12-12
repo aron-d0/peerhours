@@ -26,7 +26,7 @@
       <thead><tr><th>Area</th><th>AI slop (one prompt)</th><th>Engineered PeerHours</th></tr></thead>
       <tbody>
         <tr><td>Code structure</td><td>One 90-line file; data in global Python lists.</td><td>Routes, services, models, pipeline and db packages; one job per module.</td></tr>
-        <tr><td>Readability</td><td>Emoji comments that say what the code does.</td><td>Named constants (<code>STATUS_TRANSITIONS</code>, tiers); comments explain why.</td></tr>
+        <tr><td>Readability</td><td>Emoji comments that say what the code does.</td><td>Named constants (<code>STATUS_TRANSITIONS</code>, <code>ROLE_TRANSITIONS</code>); comments explain why.</td></tr>
         <tr><td>Validation</td><td>None: past dates, Sundays, empty fields, 1000-hour sessions all accepted.</td><td>Every POST/PUT goes through <code>Form</code>; per-field messages; calendar, campus-hours and length rules.</td></tr>
         <tr><td>Error handling</td><td>Failures return <code>200 {"success": false}</code>; raw exception text sent to the browser.</td><td>Custom exception tree → correct 400/401/403/404/409/429; one <code>{"error"}</code> format; bugs logged, never shown.</td></tr>
         <tr><td>Security</td><td>No log-in; anyone deletes anything; secret key in the code; <code>debug=True</code>.</td><td>Hashed passwords, roles, ownership checks, CSP and other headers, throttled log-in, secrets in <code>.env</code>.</td></tr>

@@ -82,7 +82,7 @@ def coordinator():
 @page_login_required("coordinator")
 def certificate(tutor_id):
     found = hours_service.summaries(get_db(), tutor_id)
-    if not found or not found[0].tier:
+    if not found or not found[0].has_certificate:
         abort(404)
     return render_template("certificate.html", summary=found[0].to_dict(), issued=today())
 

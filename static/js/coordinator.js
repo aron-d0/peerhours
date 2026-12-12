@@ -11,9 +11,6 @@ document.addEventListener("DOMContentLoaded", function () {
       PH.el("tbody", {}, rows),
     ])]);
   }
-  function tierBadge(tier) {
-    return tier ? PH.el("span", { className: "badge tier-" + tier.toLowerCase(), text: tier }) : PH.el("span", { className: "muted", text: "—" });
-  }
   function fail(box, error) { PHRequests.showLoadError(box, error); }
 
   // ---- Hours -------------------------------------------------------------------
@@ -26,16 +23,14 @@ document.addEventListener("DOMContentLoaded", function () {
       box.append(PH.el("div", { className: "stat-row" }, [
         PH.el("div", { className: "stat" }, [PH.el("strong", { text: Math.floor(total / 60) + " h" }), PH.el("span", { text: "confirmed, all tutors" })]),
         PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.tutors.length) }), PH.el("span", { text: "active tutors" })]),
-        PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.tutors.filter(function (t) { return t.tier; }).length) }), PH.el("span", { text: "with a certificate" })]),
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.tutors.filter(function (t) { return t.minutes; }).length) }), PH.el("span", { text: "with confirmed hours" })]),
       ]));
-      box.append(table(["Tutor", { label: "Confirmed", num: true }, { label: "Sessions", num: true }, { label: "Waiting", num: true }, "Tier", "Next"], data.tutors.map(function (t) {
+      box.append(table(["Tutor", { label: "Confirmed", num: true }, { label: "Sessions", num: true }, { label: "Waiting", num: true }], data.tutors.map(function (t) {
         return PH.el("tr", {}, [
           PH.el("td", { text: t.full_name }),
           PH.el("td", { className: "num mono", text: t.display }),
           PH.el("td", { className: "num mono", text: String(t.sessions) }),
           PH.el("td", { className: "num mono", text: t.pending_minutes ? Math.floor(t.pending_minutes / 60) + " h " + String(t.pending_minutes % 60).padStart(2, "0") + " min" : "—" }),
-          PH.el("td", {}, [tierBadge(t.tier)]),
-          PH.el("td", { className: "small", text: t.next_tier ? Math.ceil(t.minutes_to_next_tier / 60) + " h to " + t.next_tier : "Top tier" }),
         ]);
       }), "Service hours per tutor"));
     } catch (error) { fail(box, error); }
@@ -49,14 +44,11 @@ document.addEventListener("DOMContentLoaded", function () {
     try {
       const data = await PH.api("/certificates");
       box.innerHTML = "";
-      box.append(PH.el("p", { className: "muted", text: "Tiers: Bronze 20 h, Silver 40 h, Gold 80 h of confirmed service. Open a certificate to print it." }));
-      data.tiers.forEach(function (tier) {
-        box.append(PH.el("h3", {}, [tierBadge(tier.tier), document.createTextNode("  " + tier.hours + "+ hours · " + tier.tutors.length + " tutor(s)")]));
-        if (!tier.tutors.length) { box.append(PH.el("p", { className: "empty", text: "No one yet." })); return; }
-        box.append(table(["Tutor", { label: "Hours", num: true }, "Certificate"], tier.tutors.map(function (t) {
-          return PH.el("tr", {}, [PH.el("td", { text: t.full_name }), PH.el("td", { className: "num mono", text: t.display }), PH.el("td", {}, [PH.el("a", { href: "/certificate/" + t.tutor_id, text: "Open / print" })])]);
-        }), tier.tier + " certificates"));
-      });
+      box.append(PH.el("p", { className: "muted", text: "Every tutor with confirmed service hours. Each certificate states the hours; open one to print it." }));
+      if (!data.tutors.length) { box.append(PH.el("p", { className: "empty", text: "No confirmed hours yet." })); return; }
+      box.append(table(["Tutor", { label: "Confirmed hours", num: true }, { label: "Sessions", num: true }, "Certificate"], data.tutors.map(function (t) {
+        return PH.el("tr", {}, [PH.el("td", { text: t.full_name }), PH.el("td", { className: "num mono", text: t.display }), PH.el("td", { className: "num mono", text: String(t.sessions) }), PH.el("td", {}, [PH.el("a", { href: "/certificate/" + t.tutor_id, text: "Open / print" })])]);
+      }), "Certificate list"));
     } catch (error) { fail(box, error); }
   }
 

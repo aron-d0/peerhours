@@ -202,9 +202,6 @@ textarea { min-height: 5.5rem; resize: vertical; }
 .badge.logged, .badge.disputed { color: var(--margin); background: var(--err-soft); }
 .badge.confirmed { color: var(--ok); background: var(--ok-soft); }
 .badge.declined, .badge.cancelled, .badge.no_show, .badge.voided { color: var(--ink-soft); background: transparent; text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.badge.tier-gold { color: #6b4d00; background: #f4d35e; border-color: #6b4d00; }
-.badge.tier-silver { color: #3b4650; background: #dfe4e8; border-color: #3b4650; }
-.badge.tier-bronze { color: #6b3515; background: #f0c9a6; border-color: #6b3515; }
 
 /* ---- Request list (session log rows) -------------------------------- */
 .list { list-style: none; margin: 0; padding: 0; }
@@ -237,9 +234,6 @@ textarea { min-height: 5.5rem; resize: vertical; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.35rem 0; }
 .chip { font: 500 0.78rem var(--font-mono); padding: 0.1rem 0.4rem; background: var(--pen-soft); color: var(--pen); }
 
-/* Hours meter: a ruler */
-.ruler { position: relative; height: 1.1rem; border: 1.5px solid var(--ink); background: repeating-linear-gradient(90deg, transparent 0, transparent calc(5% - 1px), var(--line) calc(5% - 1px), var(--line) 5%); }
-.ruler > span { position: absolute; inset: 0 auto 0 0; background: var(--hi); border-right: 2px solid var(--ink); }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .stat { border-left: 4px solid var(--hi); padding: 0.25rem 0 0.25rem 0.75rem; }
 .stat strong { display: block; font: 600 1.6rem var(--font-mono); }

@@ -101,17 +101,15 @@ test_results_are_cached (test_holidays.HolidayServiceTests.test_results_are_cach
 test_success_returns_local_names_and_uses_a_timeout (test_holidays.HolidayServiceTests.test_success_returns_local_names_and_uses_a_timeout) ... ok
 test_timeout_raises_holiday_service_error (test_holidays.HolidayServiceTests.test_timeout_raises_holiday_service_error) ... ok
 test_unreadable_or_unexpected_reply_raises (test_holidays.HolidayServiceTests.test_unreadable_or_unexpected_reply_raises) ... ok
-test_next_tier (test_models.HoursTests.test_next_tier) ... ok
-test_progress_percent (test_models.HoursTests.test_progress_percent) ... ok
+test_any_confirmed_minutes_earn_a_certificate (test_models.HoursTests.test_any_confirmed_minutes_earn_a_certificate) ... ok
+test_summary_has_no_ranking_levels (test_models.HoursTests.test_summary_has_no_ranking_levels) ... ok
 test_summary_splits_minutes_with_floor_division_and_modulo (test_models.HoursTests.test_summary_splits_minutes_with_floor_division_and_modulo) ... ok
-test_tier_boundaries (test_models.HoursTests.test_tier_boundaries) ... ok
-test_tiers_are_ordered_highest_first (test_models.HoursTests.test_tiers_are_ordered_highest_first) ... ok
 test_base_rule_must_be_overridden (test_models.MatchRuleTests.test_base_rule_must_be_overridden) ... ok
 test_describe_is_inherited_unchanged (test_models.MatchRuleTests.test_describe_is_inherited_unchanged) ... ok
-test_load_rule_halves_points_and_stops_at_the_cap (test_models.MatchRuleTests.test_load_rule_halves_points_and_stops_at_the_cap) ... ok
 test_matcher_accepts_a_custom_rule_list (test_models.MatchRuleTests.test_matcher_accepts_a_custom_rule_list) ... ok
 test_matcher_breaks_ties_by_name (test_models.MatchRuleTests.test_matcher_breaks_ties_by_name) ... ok
 test_matcher_ranks_best_first_and_drops_ruled_out_tutors (test_models.MatchRuleTests.test_matcher_ranks_best_first_and_drops_ruled_out_tutors) ... ok
+test_matching_is_by_subject_and_schedule_only (test_models.MatchRuleTests.test_matching_is_by_subject_and_schedule_only) ... ok
 test_schedule_rule_needs_a_window_that_covers_the_whole_session (test_models.MatchRuleTests.test_schedule_rule_needs_a_window_that_covers_the_whole_session) ... ok
 test_schedule_rule_refuses_overlaps_but_allows_back_to_back (test_models.MatchRuleTests.test_schedule_rule_refuses_overlaps_but_allows_back_to_back) ... ok
 test_subject_rule_scores_by_distance_in_the_prerequisite_chain (test_models.MatchRuleTests.test_subject_rule_scores_by_distance_in_the_prerequisite_chain) ... ok
@@ -179,6 +177,6 @@ test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
 test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
 
 ----------------------------------------------------------------------
-Ran 179 tests in 34.409s
+Ran 177 tests in 30.697s
 
 OK

@@ -6,11 +6,10 @@ from datetime import date
 from tests.helpers import FAST_HASH, PASSWORD  # noqa: F401  (sets up the test environment)
 
 from errors import PermissionDenied, TransitionError
-from models.hours import CERTIFICATE_TIERS, HoursSummary, next_tier, tier_for
+from models.hours import HoursSummary
 from models.matching import (
-    MAX_SESSIONS_PER_WEEK,
+    DEFAULT_RULES,
     Candidate,
-    LoadRule,
     Matcher,
     MatchQuery,
     MatchRule,
@@ -118,8 +117,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(allowed_actions("confirmed", "coordinator"), [])
 
 
-def candidate(depth=0, windows=((480, 1020),), busy=(), load=0):
-    return Candidate({"id": 1, "full_name": "Tina"}, depth, windows, busy, load)
+def candidate(depth=0, windows=((480, 1020),), busy=()):
+    return Candidate({"id": 1, "full_name": "Tina"}, depth, windows, busy)
 
 
 QUERY = MatchQuery(subject_id=3, day=date(2026, 12, 14), start=9 * 60, duration=60)
@@ -131,7 +130,7 @@ class MatchRuleTests(unittest.TestCase):
             MatchRule().score(candidate(), QUERY)
 
     def test_describe_is_inherited_unchanged(self):
-        for rule in (SubjectRule(), ScheduleRule(), LoadRule()):
+        for rule in (SubjectRule(), ScheduleRule()):
             self.assertNotIn("describe", type(rule).__dict__)
             self.assertIn(f"up to {rule.max_points} points", rule.describe())
 
@@ -144,7 +143,7 @@ class MatchRuleTests(unittest.TestCase):
 
     def test_schedule_rule_needs_a_window_that_covers_the_whole_session(self):
         rule = ScheduleRule()
-        self.assertEqual(rule.score(candidate(windows=((540, 600),)), QUERY).points, 30)  # exactly fits: boundary
+        self.assertEqual(rule.score(candidate(windows=((540, 600),)), QUERY).points, 50)  # exactly fits: boundary
         self.assertIsNone(rule.score(candidate(windows=((560, 700),)), QUERY))  # starts too late
         self.assertIsNone(rule.score(candidate(windows=()), QUERY))
 
@@ -154,25 +153,22 @@ class MatchRuleTests(unittest.TestCase):
         self.assertIsNotNone(rule.score(candidate(busy=((480, 540),)), QUERY))  # ends at 9:00 when we start
         self.assertIsNotNone(rule.score(candidate(busy=((600, 660),)), QUERY))  # starts at 10:00 when we end
 
-    def test_load_rule_halves_points_and_stops_at_the_cap(self):
-        rule = LoadRule()
-        self.assertEqual([rule.score(candidate(load=n), QUERY).points for n in range(3)], [20, 10, 5])
-        self.assertIsNotNone(rule.score(candidate(load=MAX_SESSIONS_PER_WEEK - 1), QUERY))
-        self.assertIsNone(rule.score(candidate(load=MAX_SESSIONS_PER_WEEK), QUERY))
+    def test_matching_is_by_subject_and_schedule_only(self):
+        self.assertEqual([type(rule) for rule in DEFAULT_RULES], [SubjectRule, ScheduleRule])
 
     def test_matcher_ranks_best_first_and_drops_ruled_out_tutors(self):
-        a = Candidate({"id": 1, "full_name": "Busy Bea"}, 0, ((480, 1020),), (), 3)
-        b = Candidate({"id": 2, "full_name": "Free Fred"}, 0, ((480, 1020),), (), 0)
-        c = Candidate({"id": 3, "full_name": "Wrong Subject"}, None, ((480, 1020),), (), 0)
+        a = Candidate({"id": 1, "full_name": "Prereq Pia"}, 1, ((480, 1020),), ())
+        b = Candidate({"id": 2, "full_name": "Direct Dan"}, 0, ((480, 1020),), ())
+        c = Candidate({"id": 3, "full_name": "Wrong Subject"}, None, ((480, 1020),), ())
         ranked = Matcher().rank([a, b, c], QUERY)
-        self.assertEqual([m["tutor"]["full_name"] for m in ranked], ["Free Fred", "Busy Bea"])
+        self.assertEqual([m["tutor"]["full_name"] for m in ranked], ["Direct Dan", "Prereq Pia"])
         self.assertEqual(ranked[0]["score"], 100)
         self.assertEqual(ranked[0]["max_score"], 100)
-        self.assertEqual(len(ranked[0]["breakdown"]), 3)
+        self.assertEqual(len(ranked[0]["breakdown"]), 2)
 
     def test_matcher_breaks_ties_by_name(self):
-        x = Candidate({"id": 1, "full_name": "Zed"}, 0, ((480, 1020),), (), 0)
-        y = Candidate({"id": 2, "full_name": "Amy"}, 0, ((480, 1020),), (), 0)
+        x = Candidate({"id": 1, "full_name": "Zed"}, 0, ((480, 1020),), ())
+        y = Candidate({"id": 2, "full_name": "Amy"}, 0, ((480, 1020),), ())
         self.assertEqual([m["tutor"]["full_name"] for m in Matcher().rank([x, y], QUERY)], ["Amy", "Zed"])
 
     def test_matcher_accepts_a_custom_rule_list(self):
@@ -205,30 +201,17 @@ class PrerequisiteRecursionTests(unittest.TestCase):
 
 
 class HoursTests(unittest.TestCase):
-    def test_tier_boundaries(self):
-        self.assertIsNone(tier_for(20 * 60 - 1))
-        self.assertEqual(tier_for(20 * 60), "Bronze")
-        self.assertEqual(tier_for(40 * 60), "Silver")
-        self.assertEqual(tier_for(80 * 60), "Gold")
-        self.assertEqual(tier_for(500 * 60), "Gold")
-
-    def test_tiers_are_ordered_highest_first(self):
-        hours = [needed for _name, needed in CERTIFICATE_TIERS]
-        self.assertEqual(hours, sorted(hours, reverse=True))
-
-    def test_next_tier(self):
-        self.assertEqual(next_tier(0), ("Bronze", 1200))
-        self.assertEqual(next_tier(1200), ("Silver", 1200))
-        self.assertIsNone(next_tier(80 * 60))
+    def test_any_confirmed_minutes_earn_a_certificate(self):
+        self.assertFalse(HoursSummary(1, "T", 0, 0, pending_minutes=90).has_certificate)  # only waiting hours
+        self.assertTrue(HoursSummary(1, "T", 1, 1).has_certificate)  # boundary: one confirmed minute
 
     def test_summary_splits_minutes_with_floor_division_and_modulo(self):
         summary = HoursSummary(1, "Tina", 125, 2)
         self.assertEqual((summary.hours, summary.leftover_minutes), (2, 5))
         self.assertEqual(summary.to_dict()["display"], "2 h 05 min")
 
-    def test_progress_percent(self):
-        self.assertEqual(HoursSummary(1, "T", 600, 1).progress_percent(), 50)  # 10 of 20 h
-        self.assertEqual(HoursSummary(1, "T", 80 * 60, 1).progress_percent(), 100)
+    def test_summary_has_no_ranking_levels(self):
+        self.assertNotIn("tier", HoursSummary(1, "T", 125, 2).to_dict())
 
 
 if __name__ == "__main__":

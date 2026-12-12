@@ -61,7 +61,7 @@
         <div class="boxes">
           <div class="box live"><strong>routes/</strong><span>api.py (REST), pages.py, role checks</span></div>
           <div class="box live"><strong>services/</strong><span>requests, tutors, subjects, users, hours, holidays, validation</span></div>
-          <div class="box live"><strong>models/</strong><span>User classes, workflow table, MatchRule classes, hours tiers</span></div>
+          <div class="box live"><strong>models/</strong><span>User classes, workflow table, MatchRule classes, hours summary</span></div>
           <div class="box live"><strong>pipeline/</strong><span>6 stages + run.py (CLI and coordinator button)</span></div>
         </div>
       </li>
@@ -117,7 +117,7 @@
           <li>Tutee fills subject, date, time, length → <code>GET /api/matches</code>.</li>
           <li><code>Form</code> validates; calendar rules check Sunday, campus hours and <strong>Nager.Date</strong> holidays.</li>
           <li><code>find_matches</code> loads tutors; <code>prerequisite_chain()</code> (recursive) widens who qualifies.</li>
-          <li><code>Matcher</code> asks SubjectRule, ScheduleRule, LoadRule for <code>score()</code>; ranked list returned.</li>
+          <li><code>Matcher</code> asks SubjectRule and ScheduleRule for <code>score()</code>; ranked list returned.</li>
           <li>Tutee picks one → <code>POST /api/requests</code>: clash check, then re-check inside <code>BEGIN IMMEDIATE</code>.</li>
           <li>Row saved as <em>pending</em>; audit entry and an outbox notice to the tutor; <strong>201</strong>.</li>
         </ol>
@@ -128,7 +128,7 @@
           <li>Tutor accepts → <code>PUT /api/requests/:id/status</code> <em>scheduled</em> (<code>assert_transition</code>).</li>
           <li>After the session the tutor logs minutes → <code>POST /api/requests/:id/log</code> → <em>logged</em>, counted = 0.</li>
           <li>Tutee confirms → <em>confirmed</em>, counted = 1 (or disputes → coordinator confirms or voids).</li>
-          <li><code>summaries()</code> totals minutes; <code>//</code> and <code>%</code> make “h min”; <code>tier_for()</code> picks Bronze/Silver/Gold.</li>
+          <li><code>summaries()</code> totals minutes; <code>//</code> and <code>%</code> make “h min”; tutors with confirmed hours join the certificate list.</li>
           <li>Coordinator opens Certificates and prints <code>/certificate/:id</code>.</li>
         </ol>
       </article>

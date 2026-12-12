@@ -22,17 +22,13 @@ document.addEventListener("DOMContentLoaded", function () {
       const data = await PH.api("/hours");
       const s = data.summary;
       box.innerHTML = "";
-      const ruler = PH.el("div", { className: "ruler", role: "img", "aria-label": s.progress_percent + "% of the way to " + (s.next_tier || "the top tier") }, [PH.el("span")]);
-      ruler.firstChild.style.width = s.progress_percent + "%";
       box.append(
         PH.el("div", { className: "stat-row" }, [
           PH.el("div", { className: "stat" }, [PH.el("strong", { text: s.display }), PH.el("span", { text: "confirmed hours" })]),
           PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(s.sessions) }), PH.el("span", { text: "sessions counted" })]),
           PH.el("div", { className: "stat" }, [PH.el("strong", { text: s.pending_minutes ? Math.floor(s.pending_minutes / 60) + " h " + String(s.pending_minutes % 60).padStart(2, "0") + " min" : "0 h" }), PH.el("span", { text: "waiting for tutee OK" })]),
-          PH.el("div", { className: "stat" }, [s.tier ? PH.el("span", { className: "badge tier-" + s.tier.toLowerCase(), text: s.tier + " certificate" }) : PH.el("strong", { text: "—" }), PH.el("span", { text: s.tier ? " reached" : "no certificate yet" })]),
         ]),
-        ruler,
-        PH.el("p", { className: "small muted", text: s.next_tier ? Math.ceil(s.minutes_to_next_tier / 60) + " more hour(s) to the " + s.next_tier + " certificate (" + s.progress_percent + "%)." : "You've reached the Gold certificate. Thank you!" })
+        PH.el("p", { className: "small muted", text: "Hours count once your tutee confirms them. Your certificate from student services states your confirmed hours." })
       );
       renderLog(data.logs);
     } catch (error) {

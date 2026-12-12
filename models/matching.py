@@ -2,8 +2,8 @@
 
 Each rule is a class with one job, and all of them share the MatchRule
 parent. The Matcher just asks every rule for a score() and adds them up;
-it never needs to know which rule is which (polymorphism). Adding a rule
-later (say, "same program") is one new class, no change to the Matcher.
+it never needs to know which rule is which (polymorphism). The case asks
+for matching by subject and schedule, so there are two rules.
 
 A rule returns a Score, or None to rule the tutor out completely.
 """
@@ -11,11 +11,6 @@ A rule returns a Score, or None to rule the tutor out completely.
 from typing import NamedTuple
 
 from services.timeutil import format_time, overlaps
-
-# A tutor with this many sessions in the same week is not offered more.
-# Peer tutors are students too; the coordinator set this limit.
-MAX_SESSIONS_PER_WEEK = 6
-
 
 class Score(NamedTuple):
     points: int
@@ -38,7 +33,6 @@ class Candidate(NamedTuple):
     subject_depth: object  # 0 = qualified directly, 1+ = via prerequisite chain, None = not qualified
     windows: tuple  # free-time ranges on that weekday: ((start, end), ...)
     busy: tuple  # sessions already held that day: ((start, end), ...)
-    weekly_load: int  # pending + scheduled sessions that week
 
 
 class MatchRule:
@@ -73,7 +67,7 @@ class SubjectRule(MatchRule):
 
 class ScheduleRule(MatchRule):
     name = "Schedule"
-    max_points = 30
+    max_points = 50
 
     def score(self, candidate, query):
         for busy_start, busy_end in candidate.busy:
@@ -85,22 +79,8 @@ class ScheduleRule(MatchRule):
         return None
 
 
-class LoadRule(MatchRule):
-    name = "Workload"
-    max_points = 20
-
-    def score(self, candidate, query):
-        load = candidate.weekly_load
-        if load >= MAX_SESSIONS_PER_WEEK:
-            return None
-        # Halve the points for every session already that week (20, 10, 5, ...),
-        # so requests spread across tutors instead of piling on the first one.
-        points = round(self.max_points * 0.5**load)
-        note = "No other sessions this week" if load == 0 else f"{load} other session{'s' if load > 1 else ''} this week"
-        return Score(points, note)
-
-
-DEFAULT_RULES = (SubjectRule(), ScheduleRule(), LoadRule())
+# The case asks for matching by subject and schedule: one rule each, equal weight.
+DEFAULT_RULES = (SubjectRule(), ScheduleRule())
 
 
 class Matcher:

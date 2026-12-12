@@ -1,7 +1,6 @@
 """Stage 4, Process: turn clean rows into service-hour records with totals."""
 
 from db import query_all
-from models.hours import tier_for
 from pipeline.stage import PipelineStage
 from services.timeutil import format_duration
 
@@ -39,6 +38,4 @@ class ProcessStage(PipelineStage):
         self.context.totals = totals
         total_minutes = sum(totals.values())
         self.result.message = f"{format_duration(total_minutes)} across {len(totals)} tutor(s)."
-        # Which tutors would reach a new certificate tier thanks to this file.
-        self.context.tier_preview = {tutor_id: tier_for(minutes) for tutor_id, minutes in totals.items()}
         return processed

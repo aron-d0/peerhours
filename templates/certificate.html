@@ -8,8 +8,7 @@
   <h1>Certificate of Service</h1>
   <p>This certifies that</p>
   <p class="name">{{ summary.full_name }}</p>
-  <p>has completed <strong class="mono">{{ summary.hours }} hours {{ summary.leftover_minutes }} minutes</strong> of confirmed peer tutoring service in {{ summary.sessions }} sessions,</p>
-  <p>earning the <span class="badge tier-{{ summary.tier|lower }}">{{ summary.tier }}</span> tier of recognition.</p>
+  <p>has completed <strong class="mono">{{ summary.hours }} hours {{ summary.leftover_minutes }} minutes</strong> of confirmed peer tutoring service in {{ summary.sessions }} sessions.</p>
   <p class="muted small mono">Issued {{ issued.strftime('%B %d, %Y') }} · PeerHours record #{{ summary.tutor_id }}</p>
 </article>
 {% endblock %}
