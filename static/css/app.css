@@ -330,3 +330,6 @@ dialog h2 { font-size: 1.25rem; }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 .auth.demo-logins { margin-top: 1.5rem; }
+
+/* Hours like "92 h 00 min" stay on one line, also on a phone. */
+td.num.mono { white-space: nowrap; }

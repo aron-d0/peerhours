@@ -112,8 +112,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function windowRow(w) {
     const day = PH.el("select", { "aria-label": "Day" }, DAYS.map(function (d, i) { return PH.el("option", { value: String(i), text: d }); }));
     day.value = String(w ? w.weekday : 0);
-    const start = PH.el("input", { type: "time", "aria-label": "From", step: 900, value: w ? w.start : "13:00" });
-    const end = PH.el("input", { type: "time", "aria-label": "Until", step: 900, value: w ? w.end : "15:00" });
+    // Campus hours, 7:00 AM to 7:00 PM, every 15 minutes.
+    const start = PH.timeSelect({ "aria-label": "From" }, 7 * 60, 19 * 60, w ? w.start : "13:00");
+    const end = PH.timeSelect({ "aria-label": "Until" }, 7 * 60, 19 * 60, w ? w.end : "15:00");
     const remove = PH.el("button", { type: "button", className: "btn small secondary", text: "Remove", "aria-label": "Remove this time block" });
     const row = PH.el("div", { className: "field-row", "data-window": "" }, [day, start, end, remove]);
     remove.addEventListener("click", function () { row.remove(); });

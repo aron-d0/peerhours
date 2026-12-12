@@ -5,10 +5,12 @@ from flask import Blueprint, abort, g, redirect, render_template, request, send_
 
 from config import BASE_DIR
 from db import get_db, query_one
-from models.request import DURATION_MAX, DURATION_MIN, DURATION_STEP
+from datetime import timedelta
+
+from models.request import BOOK_AHEAD_DAYS, CAMPUS_CLOSE, CAMPUS_OPEN, DURATION_MAX, DURATION_MIN, DURATION_STEP
 from pipeline.run import STAGES, last_run
 from services import hours_service, subjects, users
-from services.timeutil import today
+from services.timeutil import format_clock, format_time, today
 
 from .helpers import page_login_required
 
@@ -59,9 +61,17 @@ def app_home():
 @pages.get("/tutee")
 @page_login_required("tutee")
 def tutee():
+    current = today()
+    first_day = current + timedelta(days=1)
+    if first_day.weekday() == 6:  # the tutoring center is closed on Sundays
+        first_day += timedelta(days=1)
     return render_template(
         "tutee.html",
-        today=today().isoformat(),
+        today=current.isoformat(),
+        first_day=first_day.isoformat(),
+        last_day=(current + timedelta(days=BOOK_AHEAD_DAYS)).isoformat(),
+        # Start times the campus allows, every 15 minutes, so nobody has to type a time.
+        start_times=[(format_clock(m), format_time(m)) for m in range(CAMPUS_OPEN, CAMPUS_CLOSE - DURATION_MIN + 1, 15)],
         durations=range(DURATION_MIN, DURATION_MAX + 1, DURATION_STEP),
     )
 

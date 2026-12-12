@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", function () {
     PH.clearErrors(editForm);
     editForm.elements.topic.value = req.topic;
     editForm.elements.session_date.value = req.session_date;
-    editForm.elements.start_time.value = String(Math.floor(req.start_minute / 60)).padStart(2, "0") + ":" + String(req.start_minute % 60).padStart(2, "0");
+    PH.setTime(editForm.elements.start_time, req.start_minute);
     editForm.elements.duration_minutes.value = String(req.duration_minutes);
     editDialog.showModal();
   }

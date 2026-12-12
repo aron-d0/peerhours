@@ -156,6 +156,28 @@
     return data;
   }
 
+  // Times of day as "HH:MM" (what the API takes) and "1:30 PM" (what people read).
+  function clock(minutes) { return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"); }
+  function label(minutes) { const h = Math.floor(minutes / 60); return (h % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") + (h < 12 ? " AM" : " PM"); }
+
+  /** A <select> of times every 15 minutes from `from` to `to` (minutes after midnight): no typing. */
+  function timeSelect(attrs, from, to, minutes) {
+    const select = el("select", attrs);
+    for (let m = from; m <= to; m += 15) select.append(el("option", { value: clock(m), text: label(m) }));
+    if (minutes !== undefined) setTime(select, minutes);
+    return select;
+  }
+
+  /** Select a time; a saved time that isn't on the list (say 9:10) is added so it still shows. */
+  function setTime(select, minutes) {
+    const value = typeof minutes === "number" ? clock(minutes) : minutes;
+    if (!Array.from(select.options).some(function (o) { return o.value === value; })) {
+      const [h, m] = value.split(":").map(Number);
+      select.append(el("option", { value: value, text: label(h * 60 + m) }));
+    }
+    select.value = value;
+  }
+
   function initTabs(root) {
     const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
     function select(tab) {
@@ -165,8 +187,13 @@
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
       });
+      // Remember the tab in the address (#tab-users), so a refresh or Back keeps your place.
+      history.replaceState(null, "", "#" + tab.id);
       tab.dispatchEvent(new CustomEvent("tab:shown", { bubbles: true }));
     }
+    const remembered = tabs.find(function (t) { return "#" + t.id === location.hash; });
+    // After the page script has set up its tab listeners, reopen the remembered tab.
+    if (remembered) setTimeout(function () { select(remembered); }, 0);
     tabs.forEach(function (tab, index) {
       tab.addEventListener("click", function () { select(tab); });
       tab.addEventListener("keydown", function (e) {
@@ -280,5 +307,5 @@
     initCounters();
   });
 
-  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs };
+  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs, timeSelect, setTime };
 })();

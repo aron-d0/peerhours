@@ -1,7 +1,7 @@
 """Small date and time helpers shared by the API, the pipeline and the seed."""
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -77,11 +77,6 @@ def stamp():
     SQLite's datetime('now') is always UTC, so the app writes these itself.
     """
     return now().strftime("%Y-%m-%d %H:%M:%S")
-
-
-def next_weekday(start, weekday):
-    """The first date on or after `start` that falls on `weekday` (0 = Monday)."""
-    return start + timedelta(days=(weekday - start.weekday()) % 7)
 
 
 def overlaps(start_a, end_a, start_b, end_b):

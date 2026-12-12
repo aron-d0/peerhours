@@ -25,11 +25,14 @@
       <div class="field-row">
         <div class="field">
           <label for="session_date">Date</label>
-          <input id="session_date" name="session_date" type="date" min="{{ today }}" required>
+          <input id="session_date" name="session_date" type="date" min="{{ today }}" max="{{ last_day }}" value="{{ first_day }}" required>
         </div>
         <div class="field">
           <label for="start_time">Start</label>
-          <input id="start_time" name="start_time" type="time" min="07:00" max="18:30" step="900" required>
+          <select id="start_time" name="start_time" required>
+            <option value="">Choose a time</option>
+            {% for value, label in start_times %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
         </div>
         <div class="field">
           <label for="duration_minutes">Length</label>
@@ -71,8 +74,8 @@
     <p class="form-error" role="alert"></p>
     <div class="field"><label for="edit-topic">What you need help with</label><textarea id="edit-topic" name="topic" maxlength="200" required></textarea></div>
     <div class="field-row">
-      <div class="field"><label for="edit-date">Date</label><input id="edit-date" name="session_date" type="date" min="{{ today }}" required></div>
-      <div class="field"><label for="edit-start">Start</label><input id="edit-start" name="start_time" type="time" step="900" required></div>
+      <div class="field"><label for="edit-date">Date</label><input id="edit-date" name="session_date" type="date" min="{{ today }}" max="{{ last_day }}" required></div>
+      <div class="field"><label for="edit-start">Start</label><select id="edit-start" name="start_time" required>{% for value, label in start_times %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
     </div>
     <div class="field"><label for="edit-duration">Length (minutes)</label>
       <select id="edit-duration" name="duration_minutes">{% for minutes in durations %}<option value="{{ minutes }}">{{ minutes }} min</option>{% endfor %}</select>
