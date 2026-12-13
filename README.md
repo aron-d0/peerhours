@@ -2,13 +2,13 @@
 
 **Peer tutoring matching and service-hours log.** Students who need help find a peer tutor by subject and free time; tutors' service hours are logged, confirmed by the tutee, and counted toward certificates, replacing the paper logbook.
 
-**Live:** https://peerhours-production.up.railway.app
+**Live:** https://peerhours.up.railway.app
 
 | Page | Link |
 | --- | --- |
-| Architecture | [/architecture](https://peerhours-production.up.railway.app/architecture) |
-| Processing pipeline (last run) | [/pipeline](https://peerhours-production.up.railway.app/pipeline) |
-| AI slop vs. engineered | [/compare](https://peerhours-production.up.railway.app/compare) |
+| Architecture | [/architecture](https://peerhours.up.railway.app/architecture) |
+| Processing pipeline (last run) | [/pipeline](https://peerhours.up.railway.app/pipeline) |
+| AI slop vs. engineered | [/compare](https://peerhours.up.railway.app/compare) |
 
 Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · SQLite.
 
@@ -99,7 +99,7 @@ Also: every conflict is shown where it happens (a time you or the tutor already 
 
 ## 5. System architecture
 
-Full page: **[/architecture](https://peerhours-production.up.railway.app/architecture)** (source: [`docs/architecture.html`](docs/architecture.html)), with layers, connections, build/deploy steps, the pipeline, three numbered runtime flows, the legend and a not-built list.
+Full page: **[/architecture](https://peerhours.up.railway.app/architecture)** (source: [`docs/architecture.html`](docs/architecture.html)), with layers, connections, build/deploy steps, the pipeline, three numbered runtime flows, the legend and a not-built list.
 
 ```
 Users (tutee · tutor · coordinator)
@@ -136,7 +136,7 @@ peerhours/
 
 ## 6. Processing pipeline
 
-Imports the typed-up paper logbook (`data/raw/paper_session_logs.csv`, 33 rows) into counted service hours. Run it with `python -m pipeline.run`, or the **Run the pipeline now** button on [/pipeline](https://peerhours-production.up.railway.app/pipeline) (coordinators). Details: [`docs/pipeline.md`](docs/pipeline.md).
+Imports the typed-up paper logbook (`data/raw/paper_session_logs.csv`, 33 rows) into counted service hours. Run it with `python -m pipeline.run`, or the **Run the pipeline now** button on [/pipeline](https://peerhours.up.railway.app/pipeline) (coordinators). Details: [`docs/pipeline.md`](docs/pipeline.md).
 
 ```mermaid
 flowchart LR
@@ -382,7 +382,7 @@ The same 10 contract tests also run against the AI version: `python -m unittest 
 | Start | `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --preload` (`Procfile`) |
 | Volume | `peerhours-volume` mounted at `/data`; `DATABASE_PATH=/data/peerhours.db` |
 | Variables | every variable in `.env.example`, with `SESSION_COOKIE_SECURE=true` and a fresh `SECRET_KEY` |
-| Domain | https://peerhours-production.up.railway.app |
+| Domain | https://peerhours.up.railway.app |
 
 On first start the empty database is seeded automatically. `--preload` makes this happen once, before the two workers start. Afterwards the whole user test (sign-up, matching, request, edit, delete, accept, coordinator views, pipeline run) was run in a real browser against the live URL.
 
@@ -390,7 +390,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 
 ## 15. AI slop vs. engineered
 
-`ai-slop/` holds what an AI tool produced from **one short prompt**, *"Make a peer tutoring matching system with Flask"*, accepted without changes. It is **never deployed**. Side by side at **[/compare](https://peerhours-production.up.railway.app/compare)**.
+`ai-slop/` holds what an AI tool produced from **one short prompt**, *"Make a peer tutoring matching system with Flask"*, accepted without changes. It is **never deployed**. Side by side at **[/compare](https://peerhours.up.railway.app/compare)**.
 
 | | AI slop | PeerHours |
 | --- | --- | --- |
