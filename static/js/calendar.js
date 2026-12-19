@@ -202,10 +202,15 @@ document.addEventListener("DOMContentLoaded", function () {
       todayColumn.append(line);
     }
 
-    wrap.append(head, allDay, PH.el("div", { className: "cal-scroll" }, [body]));
-    if (!data.slots.length && !data.sessions.length) {
-      wrap.append(PH.el("p", { className: "empty", text: state.tutor_id || state.subject_id ? "No free times this week for this filter. Try the next week or another tutor." : "Nothing free or booked this week." }));
+    // Nothing left to book this week (a Saturday evening, a Sunday, a holiday week): say so above the grid,
+    // with a one-click way to the next week, instead of leaving an empty grid to puzzle over.
+    if (!data.slots.length) {
+      const next = PH.el("button", { type: "button", className: "btn small", text: "See next week" });
+      next.addEventListener("click", function () { step(1); });
+      const why = state.tutor_id || state.subject_id ? "No free times this week for this filter." : data.today >= data.from && data.today <= data.to ? "No free times left this week." : "No free times this week.";
+      wrap.append(PH.el("div", { className: "cal-empty" }, [PH.el("span", { text: why }), next]));
     }
+    wrap.append(head, allDay, PH.el("div", { className: "cal-scroll" }, [body]));
     return wrap;
   }
 
