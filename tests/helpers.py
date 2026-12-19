@@ -15,6 +15,9 @@ from unittest import mock
 _TMP = tempfile.mkdtemp(prefix="peerhours-tests-")
 os.environ["DATABASE_PATH"] = os.path.join(_TMP, "import-time.db")
 os.environ["AUTO_SEED"] = "false"
+# Payments run in simulated mode in tests, whatever .env says; the Xendit
+# tests set a fake key themselves. (load_dotenv never overrides a set value.)
+os.environ["XENDIT_SECRET_KEY"] = ""
 
 import requests  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
