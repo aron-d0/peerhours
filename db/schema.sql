@@ -1,13 +1,8 @@
--- PeerHours database schema (SQLite).
--- Times of day are stored as minutes after midnight (13:30 -> 810), so
--- overlap checks are plain integer comparisons. Dates are ISO text
--- (YYYY-MM-DD), which SQLite sorts and compares correctly as strings.
+-- PeerHours schema (SQLite). Times are minutes after midnight; dates are YYYY-MM-DD.
 
 PRAGMA foreign_keys = ON;
 
--- users.role is the role the account acts as by default (the one it signed
--- up with, then the one it used last), so log-in lands there. Every role an
--- account HOLDS is in user_roles: a student can be a tutee and a tutor.
+-- users.role is the default role; every role an account holds is in user_roles.
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     role          TEXT    NOT NULL CHECK (role IN ('tutee', 'tutor', 'coordinator')),
@@ -28,8 +23,7 @@ CREATE TABLE IF NOT EXISTS user_roles (
     PRIMARY KEY (user_id, role)
 );
 
--- Every new account holds the role it was created with, however it was
--- created (sign-up, seed, the coordinator script, a test fixture).
+-- Every new account holds the role it was created with.
 CREATE TRIGGER IF NOT EXISTS users_first_role AFTER INSERT ON users
 BEGIN
     INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (NEW.id, NEW.role);
@@ -39,8 +33,7 @@ END;
 INSERT OR IGNORE INTO user_roles (user_id, role)
     SELECT id, role FROM users WHERE id NOT IN (SELECT user_id FROM user_roles);
 
--- A subject may require another one first (Data Structures needs
--- Programming 2, which needs Programming 1). Matching walks this chain.
+-- A subject's prerequisite (matching walks this chain).
 CREATE TABLE IF NOT EXISTS subjects (
     id              INTEGER PRIMARY KEY,
     code            TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -64,8 +57,7 @@ CREATE TABLE IF NOT EXISTS availability (
     CHECK (end_minute > start_minute)
 );
 
--- A tutee's request to one chosen tutor, from "pending" to "confirmed".
--- The allowed status changes live in models/request.py (STATUS_TRANSITIONS).
+-- A tutee's request to one tutor. Status changes are in models/request.py.
 CREATE TABLE IF NOT EXISTS requests (
     id               INTEGER PRIMARY KEY,
     tutee_id         INTEGER NOT NULL REFERENCES users(id),
@@ -85,9 +77,7 @@ CREATE TABLE IF NOT EXISTS requests (
 CREATE INDEX IF NOT EXISTS idx_requests_tutor_date ON requests (tutor_id, session_date);
 CREATE INDEX IF NOT EXISTS idx_requests_tutee_date ON requests (tutee_id, session_date);
 
--- Service hours. A row only counts toward a tutor's hours once counted = 1:
--- confirmed by the tutee (source 'app') or signed on paper and imported
--- by the pipeline (source 'paper').
+-- Service hours count once counted = 1 (confirmed in the app or imported from paper).
 CREATE TABLE IF NOT EXISTS session_logs (
     id           INTEGER PRIMARY KEY,
     request_id   INTEGER UNIQUE REFERENCES requests(id) ON DELETE CASCADE,
@@ -113,8 +103,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Match notices. Sending real e-mail needs a paid or verified sender, so
--- messages are written here instead (simulated e-mail; see the README).
+-- Simulated e-mail notices.
 CREATE TABLE IF NOT EXISTS outbox (
     id         INTEGER PRIMARY KEY,
     to_email   TEXT NOT NULL,
@@ -124,15 +113,8 @@ CREATE TABLE IF NOT EXISTS outbox (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Payments for tutoring sessions. A tutee pays once the tutor accepts.
--- Amounts are whole pesos and always copied from requests.price on the
--- server, never taken from the browser.
---   pending     checkout opened, not paid yet
---   paid        money received (Xendit test mode or the simulated checkout)
---   failed      the checkout was refused or abandoned
---   expired     a newer checkout replaced it, or Xendit let it lapse
---   refund_due  paid, then the session was cancelled: the coordinator owes it back
---   refunded    the coordinator marked the refund as done
+-- Session payments. Amounts come from requests.price.
+-- Status: pending, paid, failed, expired, refund_due, refunded.
 CREATE TABLE IF NOT EXISTS payments (
     id                  INTEGER PRIMARY KEY,
     request_id          INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,

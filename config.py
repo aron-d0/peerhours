@@ -1,5 +1,4 @@
-"""Settings, read once from environment variables (.env locally, Railway's
-variables in production). Nothing secret is written in the code itself."""
+"""Settings from environment variables."""
 
 import os
 import secrets
@@ -9,8 +8,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# load_dotenv() never overrides a variable that is already set, so on
-# Railway the dashboard's values win and a stray .env could not leak in.
+# Railway's variables take priority over .env.
 load_dotenv(BASE_DIR / ".env")
 
 
@@ -20,9 +18,7 @@ def _flag(name, default="false"):
 
 
 class Config:
-    # Signs the session cookie. A missing key in production is a mistake,
-    # so we fall back to a random one: everyone just gets logged out on
-    # restart instead of the app running with a guessable key.
+    # Signs the session cookie; random if not set.
     SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 
     DATABASE_PATH = os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "peerhours.db"))

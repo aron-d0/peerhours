@@ -28,8 +28,7 @@ class ProcessStage(PipelineStage):
                     "session_date": row["session_date"],
                     "minutes": minutes,
                     "notes": row["notes"],
-                    # The same paper entry imported twice must not count twice;
-                    # this key is UNIQUE in the database.
+                    # Unique key so the same entry isn't imported twice.
                     "import_key": f"paper:{row['tutor_email']}:{row['tutee_email']}:{row['session_date']}:{row['start_minute']}",
                 }
             )

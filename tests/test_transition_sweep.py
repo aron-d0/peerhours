@@ -1,10 +1,4 @@
-"""Every status change, by every role, through the real HTTP route.
-
-For each (current status, wanted status, role) the request is set up in
-the current status and the role tries the change. It must succeed
-exactly when both STATUS_TRANSITIONS and ROLE_TRANSITIONS allow it:
-409 when the workflow forbids it, 403 when the role may not.
-"""
+"""Every status change by every role through the real route."""
 
 from tests.helpers import AppTestCase, last_open_day
 

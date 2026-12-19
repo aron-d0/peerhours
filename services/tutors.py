@@ -113,8 +113,7 @@ def _read_windows(form, raw):
             continue
         windows.append((weekday, start, end))
 
-    # Overlapping blocks on the same day are almost always a typo. Sorting
-    # by (day, start) puts any overlap right next to each other.
+    # Sort so overlapping blocks sit next to each other.
     windows.sort()
     for previous, current in zip(windows, windows[1:]):
         if previous[0] == current[0] and current[1] < previous[2]:
@@ -151,11 +150,7 @@ def update_own_profile(conn, tutor, data):
 
 
 def find_matches(conn, query, exclude_request_id=None, tutee_id=None):
-    """Rank every active tutor for this request (see models/matching.py).
-
-    The tutee asking is left out: a student who is also a tutor never sees
-    themselves in their own results.
-    """
+    """Rank active tutors for a request, excluding the tutee."""
     tutors = query_all(
         conn,
         f"SELECT id, full_name, program, year_level, bio FROM users WHERE {IS_TUTOR} AND is_active = 1 AND id IS NOT ?",

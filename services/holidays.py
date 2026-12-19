@@ -1,22 +1,4 @@
-"""Philippine public holidays from the Nager.Date API (https://date.nager.at).
-
-Campus is closed on holidays, so PeerHours refuses sessions on them and
-the pipeline rejects paper logs dated on them. The API is free and needs
-no key, but it can be slow or down, so this module never lets it take
-booking down with it:
-
-1. Every call has a timeout (5 s by default): a hung API can't freeze a page.
-2. Results are cached per year for 12 hours. A year's holiday list almost
-   never changes, and caching keeps us well inside the API's fair use.
-3. After a failure we don't retry for 60 s. Otherwise, while the API is
-   down, every booking would wait the full timeout before failing.
-4. If the API fails and nothing is cached, we fall back to the holidays
-   that fall on the same date every year (below) and say so.
-
-Note: Nager.Date has announced that its v3 endpoints end on 31 January
-2027. The URL is a setting (HOLIDAY_API_URL) so it can be changed without
-touching code.
-"""
+"""PH holidays from Nager.Date: 5 s timeout, 12 h cache, fixed-date fallback."""
 
 import time
 
@@ -28,8 +10,7 @@ from errors import HolidayServiceError
 CACHE_SECONDS = 12 * 60 * 60
 RETRY_AFTER_FAILURE_SECONDS = 60
 
-# Regular holidays with a fixed date. Movable ones (Holy Week, Eid,
-# National Heroes Day) can only come from the API.
+# Fixed-date holidays (movable ones only come from the API).
 FIXED_HOLIDAYS = (
     ("01-01", "New Year's Day"),
     ("04-09", "Araw ng Kagitingan"),
@@ -98,11 +79,7 @@ def fetch_holidays(year):
 
 
 def holidays_for(year):
-    """Holidays for a year plus where they came from: ("api" or "fallback", list).
-
-    Callers that must keep working (booking, the pipeline) use this one; it
-    never raises.
-    """
+    """Holidays for a year and their source; never raises."""
     try:
         return "api", fetch_holidays(year)
     except HolidayServiceError:

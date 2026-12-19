@@ -1,9 +1,4 @@
-"""Create a coordinator account from the terminal:  python -m scripts.create_coordinator
-
-Coordinators can't sign themselves up on the website (anyone could then
-approve hours), so the first one for a new office is made here by someone
-with access to the server.
-"""
+"""Create a coordinator account: python -m scripts.create_coordinator"""
 
 import getpass
 import sys

@@ -1,4 +1,4 @@
-// Coordinator dashboard: hours, certificates, disputes, requests, payments, subjects, users, outbox.
+// Coordinator dashboard.
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
   PH.initTabs(document.querySelector(".tabs"));

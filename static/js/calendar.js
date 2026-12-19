@@ -1,6 +1,4 @@
-// The general calendar: a week view (time grid) and a month view, like a
-// desk calendar app. All the rules (holidays, booked times, campus hours)
-// are applied on the server in services/calendar.py; this file only draws.
+// Calendar week and month views. The server applies the rules; this file only draws.
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
   const root = document.getElementById("calendar");
@@ -156,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const count = s.tutors.length;
       // Shades for 1, 2–3, 4–6 and 7+ tutors: the busy afternoons stand out from quiet mornings.
       const level = count >= 7 ? 4 : count >= 4 ? 3 : count >= 2 ? 2 : 1;
-      // Label only where a run starts or the count changes, so a long free stretch reads as one band.
+      // Label only where a run starts or the count changes.
       const continues = previous && previous.date === s.date && previous.start_minute + slot === s.start_minute && previous.tutors.length === count;
       const cell = PH.el("button", {
         type: "button",
@@ -202,8 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
       todayColumn.append(line);
     }
 
-    // Nothing left to book this week (a Saturday evening, a Sunday, a holiday week): say so above the grid,
-    // with a one-click way to the next week, instead of leaving an empty grid to puzzle over.
+    // No free times left this week: offer the next week.
     if (!data.slots.length) {
       const next = PH.el("button", { type: "button", className: "btn small", text: "See next week" });
       next.addEventListener("click", function () { step(1); });

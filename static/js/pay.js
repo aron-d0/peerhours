@@ -1,5 +1,4 @@
-// The simulated checkout's two buttons. The server decides what happens;
-// this page only reports the outcome and goes back to the dashboard.
+// Simulated checkout buttons.
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
   const box = document.querySelector("[data-payment]");

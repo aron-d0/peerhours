@@ -1,13 +1,4 @@
-"""Run the processing pipeline from start to finish.
-
-    python -m pipeline.run                      # the default CSV in data/raw/
-    python -m pipeline.run --csv other.csv
-
-Acquire -> Validate -> Clean -> Process -> Store -> Serve. Each stage gets
-the previous stage's output. The run, every stage's numbers and every
-rejected row are saved to the database (the Pipeline page reads them)
-and to data/processed/run_log.json.
-"""
+"""Run the pipeline: python -m pipeline.run [--csv file.csv]"""
 
 import argparse
 import json

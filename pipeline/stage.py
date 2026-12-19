@@ -1,9 +1,4 @@
-"""The parent class every pipeline stage inherits from.
-
-PipelineStage.run() is the same for every stage: time it, count what
-went in and out, catch a failure, and write down the result. Only
-process() differs, and each stage overrides it with its own work.
-"""
+"""Base class for pipeline stages. Subclasses override process()."""
 
 import time
 from dataclasses import dataclass, field
@@ -72,11 +67,7 @@ class PipelineStage:
 
 
 class RowCheckingStage(PipelineStage):
-    """A stage that looks at rows one by one and drops the bad ones.
-
-    Child classes override check_row(); a row that raises RowRejected is
-    logged with its reason and left out. One bad row never stops the run.
-    """
+    """A stage that checks rows one by one and drops the bad ones."""
 
     def check_row(self, row):
         raise NotImplementedError

@@ -1,15 +1,4 @@
-"""People who use PeerHours: tutees, tutors and coordinators.
-
-User is the parent class. Each role is a child class that inherits the
-shared parts (name, e-mail, password check) and overrides what differs
-(its home page, what it may do, how it describes itself). Code that holds
-"a user" can call user.home_path() without knowing which role it is:
-that is polymorphism.
-
-One account can hold more than one role (a tutee who also tutors). The
-object is built for the role the person is acting as right now, so every
-permission check still asks one simple question; `roles` lists them all.
-"""
+"""User classes: one subclass per role."""
 
 import hashlib
 
@@ -33,9 +22,7 @@ class User:
         self.is_active = bool(is_active)
         # _protected: meant for this class and its children, not outside code.
         self._first_name = full_name.split(" ")[0] if full_name else ""
-        # __private: Python renames this to _User__password_hash, so even a
-        # child class can't read it by accident. The hash only leaves this
-        # object through check_password(), never through to_dict().
+        # Name-mangled so subclasses can't read it by accident.
         self.__password_hash = password_hash
 
     @staticmethod
@@ -47,12 +34,7 @@ class User:
         return check_password_hash(self.__password_hash, plain)
 
     def password_fingerprint(self):
-        """A short code that changes whenever the password changes.
-
-        The log-in cookie keeps it; once the password is changed the old
-        cookie no longer matches, so that person is logged out everywhere.
-        The hash itself still never leaves this object.
-        """
+        """Changes when the password changes; logs out old sessions."""
         return hashlib.sha256(self.__password_hash.encode()).hexdigest()[:16]
 
     def can(self, permission):

@@ -15,8 +15,7 @@ class StoreStage(PipelineStage):
         stored = []
         with transaction(conn):
             for record in records:
-                # INSERT OR IGNORE skips a row whose import_key is already
-                # saved, so running the pipeline twice is safe.
+                # INSERT OR IGNORE so a second run doesn't duplicate rows.
                 cursor = conn.execute(
                     """INSERT OR IGNORE INTO session_logs
                            (tutor_id, tutee_id, subject_id, session_date, minutes, notes, source, counted, import_key)

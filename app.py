@@ -1,20 +1,11 @@
-"""PeerHours: peer tutoring matching and service-hours log.
-
-Start it either way (both open http://127.0.0.1:5000):
-    python app.py          (python3 app.py also works: it switches to .venv itself)
-    flask --app app run --debug
-In production Railway runs:  gunicorn app:app
-"""
+"""PeerHours: peer tutoring matching and service-hours log. Run with: python app.py"""
 
 import logging
 import os
 import sys
 from pathlib import Path
 
-# Started with the computer's own Python (`python3 app.py`) instead of the
-# project's virtual environment? Flask is only installed inside .venv, so
-# run this same file again with .venv's Python. Then `python3 app.py` works
-# without typing `source .venv/bin/activate` first.
+# Re-run with .venv's Python when started with the system one.
 _VENV = Path(__file__).resolve().with_name(".venv")
 _VENV_PYTHON = _VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 if __name__ == "__main__" and sys.prefix == sys.base_prefix and _VENV_PYTHON.exists():
@@ -50,8 +41,7 @@ def create_app(overrides=None):
     if overrides:
         app.config.update(overrides)
 
-    # Railway sits in front of the app as a proxy. Trusting one hop lets
-    # Flask see the real scheme (https) and the visitor's address.
+    # Behind Railway's proxy: trust one hop.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     _prepare_database(app)
@@ -75,8 +65,7 @@ def _prepare_database(app):
     try:
         init_schema(conn)
         empty = query_one(conn, "SELECT COUNT(*) AS n FROM users")["n"] == 0
-        # First deploy: a brand-new volume has an empty database. Seeding it
-        # here means the live site is never empty in front of the panel.
+        # Seed an empty database on first start.
         if empty and app.config["AUTO_SEED"] and not app.config["TESTING"]:
             from scripts.seed import seed
 
@@ -103,13 +92,7 @@ def _load_user():
 
 
 def _block_cross_site_writes():
-    """Refuse writes that a browser says came from another website.
-
-    The session cookie is SameSite=Lax, so browsers already leave it off
-    cross-site POSTs. This is a second lock: if an Origin header is present
-    on a write, it must be ours. Tools like Postman send no Origin and are
-    unaffected.
-    """
+    """Refuse writes whose Origin header is another site."""
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         origin = request.headers.get("Origin")
         if origin and origin != request.host_url.rstrip("/"):
@@ -118,11 +101,7 @@ def _block_cross_site_writes():
 
 
 def _security_headers(response):
-    # Content-Security-Policy: scripts, styles, fonts and images may only
-    # come from this site. All fonts and scripts are self-hosted and there
-    # is no inline <script>, so an injected script tag would not run.
-    # 'unsafe-inline' is NOT allowed for styles either; the pipeline and
-    # architecture diagrams are drawn with classes, not style attributes.
+    # Scripts, styles, fonts and images only from this site.
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
         "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
@@ -132,7 +111,7 @@ def _security_headers(response):
     response.headers["Referrer-Policy"] = "same-origin"  # page URLs never leak to other sites
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.is_secure:
-        # Only over HTTPS: sending it on localhost would make browsers refuse plain-http development.
+        # HSTS only over HTTPS.
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"  # personal data must not sit in shared caches
@@ -166,8 +145,7 @@ def _register_error_handlers(app):
 
     @app.errorhandler(Exception)
     def handle_unexpected(error):
-        # A bug. The details go to the server log; the visitor gets a
-        # plain message, never a stack trace or SQL.
+        # Unexpected error: log it, send a plain message.
         log.exception("Unhandled error on %s %s", request.method, request.path)
         message = "Something went wrong on our side. Please try again."
         if _wants_json():

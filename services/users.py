@@ -12,9 +12,7 @@ from services.validation import Form
 
 ROLES = ("tutee", "tutor", "coordinator")
 
-# Log-in throttle: at most 8 failed tries per e-mail per 10 minutes. Keyed
-# by e-mail, not IP address, because a whole computer lab shares one
-# address: an IP limit would lock out a class because of one typo-prone student.
+# At most 8 failed log-ins per e-mail per 10 minutes.
 MAX_FAILED_LOGINS = 8
 FAILED_LOGIN_WINDOW = 10 * 60
 _failed_logins = {}  # email -> deque of failure times
@@ -41,11 +39,7 @@ def roles_of(conn, user_id):
 
 
 def load_user(conn, row, acting_as=None):
-    """The user object for a users row, acting as `acting_as` if they hold it.
-
-    Otherwise it falls back to their default role (users.role), then to any
-    role they hold, so a stale session can never act in a role they lost.
-    """
+    """User object for a row, acting as the given role if they hold it."""
     roles = roles_of(conn, row["id"]) or (row["role"],)
     for choice in (acting_as, row["role"]):
         if choice in roles:
@@ -99,8 +93,7 @@ def login(conn, data):
 
     row = query_one(conn, "SELECT * FROM users WHERE email = ?", (email,))
     user = load_user(conn, row) if row else None  # acts as their default role: the one they used last
-    # One message for "no such account" and "wrong password": telling them
-    # apart would let anyone check which students have accounts.
+    # Same message for unknown e-mail and wrong password.
     if user is None or not user.check_password(password):
         _failed_logins.setdefault(email, deque()).append(time.monotonic())
         raise AuthenticationError("That e-mail and password don't match an account.")
@@ -159,13 +152,7 @@ def role_counts(conn):
 
 
 def update_user(conn, actor, user_id, data):
-    """Coordinator account management: name, e-mail, program, year level,
-    active/inactive, and optionally a new password (typed twice).
-
-    A blank password keeps the current one. A new password logs that person
-    out of every browser (see app.py, _load_user), except the coordinator's
-    own when they change their own.
-    """
+    """Coordinator edits an account. A new password logs that person out."""
     user = get_user(conn, user_id)
     form = Form(data)
     full_name = form.name("full_name", "Full name")

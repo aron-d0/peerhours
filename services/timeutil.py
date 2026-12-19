@@ -50,9 +50,7 @@ def parse_date(text):
         return None
 
 
-# The school is in the Philippines, but Railway's servers run on UTC, which is
-# 8 hours behind: before 8:00 AM Manila time the server would still think it
-# is yesterday. Every "now" and "today" in the system is read in Manila time.
+# All dates and times are Manila time.
 MANILA = ZoneInfo("Asia/Manila")
 
 
@@ -72,17 +70,10 @@ def now_minute():
 
 
 def stamp():
-    """'2026-12-09 07:05:12': Manila time for created_at / updated_at columns.
-
-    SQLite's datetime('now') is always UTC, so the app writes these itself.
-    """
+    """Current Manila time as 'YYYY-MM-DD HH:MM:SS'."""
     return now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def overlaps(start_a, end_a, start_b, end_b):
-    """True when two time ranges share at least one minute.
-
-    Back-to-back sessions (one ends at 10:00, the next starts at 10:00) do
-    not overlap, which is why this uses < and not <=.
-    """
+    """True when two time ranges overlap (back-to-back doesn't count)."""
     return start_a < end_b and start_b < end_a

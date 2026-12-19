@@ -1,18 +1,4 @@
-"""Xendit (https://xendit.co) in TEST MODE: GCash, Maya, QR Ph and cards on
-Xendit's own hosted checkout page, so payment details never touch this
-server. No real money moves; a test key only works against Xendit's sandbox.
-
-The key is read from the environment on every call, not once at start-up,
-so tests can switch between modes. With no XENDIT_SECRET_KEY set, PeerHours
-uses its simulated checkout instead (see services/payments.py).
-
-No webhook. One Xendit account has a single "invoice paid" webhook
-address, and this account's already belongs to another app (the Baybay
-case study). PeerHours doesn't need it: when the tutee comes back from
-the checkout page, or presses "Check payment", the server asks Xendit
-for the invoice itself (get_invoice) and believes only that answer,
-never the return URL.
-"""
+"""Xendit test-mode invoices. No webhook: the server checks the invoice when the tutee returns."""
 
 import logging
 import os

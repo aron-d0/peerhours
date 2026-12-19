@@ -1,21 +1,4 @@
-"""Load sample data:  python -m scripts.seed
-
-Safe to run again: it empties the tables and rebuilds everything. All
-people are made up; every e-mail ends in @peerhours.test (a domain that
-can't receive mail). Passwords are hashed like any real sign-up.
-
-What it creates (dates are relative to the day it runs):
-- 26 subjects, several in prerequisite chains
-- 25 tutees, 22 tutors, 20 coordinators (one per college office)
-- tutors' subjects and weekly free times
-- about 8 weeks of past sessions (mostly confirmed, some waiting,
-  disputed, declined, cancelled, no-show) and 3 weeks of upcoming ones
-- a payment for every session that got past "scheduled" (the tutor
-  can only log a paid one), most upcoming scheduled ones, and a few
-  refunds for paid sessions that were then cancelled
-- earlier-term hours for tutors, so the certificate list has people on it
-- one pipeline run importing data/raw/paper_session_logs.csv
-"""
+"""Load sample data: python -m scripts.seed (safe to run again)."""
 
 import random
 import sys
@@ -29,8 +12,7 @@ from services.pricing import DEFAULT_HOURLY_RATE, price_for
 from services.timeutil import today
 
 DEMO_PASSWORDS = {"tutee": "tutee1234", "tutor": "tutor1234", "coordinator": "coord1234"}
-# The three demo log-ins carry the usual Filipino placeholder names, so nobody
-# mistakes them for a real student. No generated account reuses them.
+# Placeholder names for the three demo accounts.
 DEMO_ACCOUNTS = (
     ("tutee", "Juan Dela Cruz", "tutee@peerhours.test", "BS Information Technology", 1),
     ("tutor", "Maria Santos", "tutor@peerhours.test", "BS Computer Science", 4),
@@ -312,9 +294,7 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
             note = {"declined": "I have a quiz that day, sorry.", "cancelled": "Class schedule changed."}.get(status, "")
             book(tutee, tutor, day, start, duration, status, note)
 
-    # Make sure the demo tutee always has something waiting for them to confirm
-    # and an accepted session to pay for, and the demo tutor something to
-    # accept, whatever the random draw gave.
+    # Make sure the demo accounts have something to confirm, pay for and accept.
     for status, days_ago in (("logged", 2), ("pending", -3), ("scheduled", -4)):
         day = today() - timedelta(days=days_ago)
         while day.weekday() == 6 or day.isoformat() in holiday_dates or day == today():
@@ -326,8 +306,7 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
 
 
 def _seed_payments(conn):
-    """Payments that match each session's story. Its own random generator,
-    so adding payments didn't change any of the sessions drawn above."""
+    """Payments that match each session's status."""
     rng = random.Random(150)
     rows = conn.execute("SELECT id, tutee_id, status, session_date, start_minute, price, created_at FROM requests ORDER BY id").fetchall()
     demo_tutee = conn.execute("SELECT id FROM users WHERE email = ?", (DEMO_ACCOUNTS[0][2],)).fetchone()[0]
@@ -347,8 +326,7 @@ def _seed_payments(conn):
             outcome = None  # pending or declined: nothing to pay yet
         if outcome is None:
             continue
-        # Paid a day or two before the session, like most tutees do, and
-        # never later than yesterday, so no payment is stamped in the future.
+        # Paid a day or two before the session, never later than yesterday.
         session_day = date.fromisoformat(row["session_date"])
         paid_day = min(session_day - timedelta(days=rng.randint(1, 2)), today() - timedelta(days=1))
         paid_at = f"{paid_day.isoformat()} {rng.randint(8, 21):02d}:{rng.randint(0, 59):02d}:00"

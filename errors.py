@@ -1,22 +1,4 @@
-"""PeerHours' own exceptions.
-
-They form one family tree, so code can catch exactly what it expects:
-
-    PeerHoursError
-    ├── ApiError                  (anything that becomes an HTTP error reply)
-    │   ├── ValidationError       400  the input itself is wrong
-    │   ├── AuthenticationError   401  not logged in / wrong password
-    │   ├── PermissionDenied      403  logged in, but not allowed
-    │   ├── NotFound              404
-    │   ├── ConflictError         409  valid input that clashes with saved data
-    │   │   └── TransitionError   409  a status change the workflow forbids
-    │   └── RateLimited           429
-    ├── HolidayServiceError       the Nager.Date API failed (never shown raw)
-    └── PipelineError             a whole pipeline run cannot continue
-        └── RowRejected           one CSV row is bad; the run goes on without it
-
-app.py turns every ApiError into the same JSON shape: {"error": "..."}.
-"""
+"""PeerHours exceptions. app.py turns every ApiError into {"error": "..."}."""
 
 
 class PeerHoursError(Exception):

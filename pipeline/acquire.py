@@ -22,8 +22,7 @@ class AcquireStage(PipelineStage):
                 if missing:
                     raise PipelineError(f"The CSV is missing column(s): {', '.join(missing)}.")
                 rows = []
-                # Row 1 is the header, so the first data row is row 2: the
-                # same number someone sees when they open the file in Excel.
+                # First data row is row 2, as in Excel.
                 for row_number, row in enumerate(reader, start=2):
                     row["_row"] = row_number
                     rows.append(row)
@@ -32,8 +31,7 @@ class AcquireStage(PipelineStage):
         except UnicodeDecodeError as error:
             raise PipelineError("The CSV isn't UTF-8 text. Save it from Excel as 'CSV UTF-8'.") from error
 
-        # The holiday list is needed by Validate. Every year that appears in
-        # the file is fetched once (a set removes repeats).
+        # Fetch holidays for each year in the file.
         years = {row["session_date"].strip()[:4] for row in rows if row.get("session_date", "").strip()[:4].isdigit()}
         sources = set()
         for year in sorted(years):

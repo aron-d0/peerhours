@@ -1,18 +1,11 @@
-"""Input validation for every POST and PUT body.
-
-A Form collects one message per field instead of stopping at the first
-problem, so a form can highlight everything wrong in one go. form.check()
-then raises a single ValidationError (HTTP 400) carrying all of them.
-"""
+"""Form validation that collects one message per field."""
 
 import re
 
 from errors import ValidationError
 from services.timeutil import parse_date, parse_time
 
-# Deliberately simple: something@something.something, no spaces. Stricter
-# patterns reject real addresses; the only true test of an address is
-# sending to it.
+# Simple e-mail check.
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 NAME_PATTERN = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿÑñ][A-Za-zÀ-ÖØ-öø-ÿÑñ .'\-]*$")
 

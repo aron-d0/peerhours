@@ -1,19 +1,4 @@
-"""Paying for a tutoring session.
-
-The rule: the tutee pays the session's price after the tutor accepts it
-(status "scheduled"), and the tutor can log hours only for a paid
-session. If a paid session is then cancelled, the payment becomes
-"refund due" and the coordinator sees it until they mark it refunded.
-
-Two ways to pay, through the same code path:
-- Xendit test mode, when XENDIT_SECRET_KEY is set (services/xendit.py).
-- A simulated checkout when it isn't, clearly labelled as simulated. It
-  is switched off whenever Xendit is configured, so it can never be used
-  to skip a real (test) payment.
-
-Every amount comes from requests.price in the database. The browser only
-ever says which request to pay for, never how much.
-"""
+"""Session payments: Xendit test mode, or a simulated checkout without a key. Amounts come from requests.price."""
 
 import secrets
 
@@ -48,11 +33,7 @@ def mode():
 
 
 def payment_state(row):
-    """What a request's payment looks like to people: unpaid, paid, refund_due, refunded, or None.
-
-    None means paying doesn't apply (still waiting for the tutor, or
-    declined / cancelled before anyone paid).
-    """
+    """Payment state of a request: unpaid, paid, refund_due, refunded or None."""
     if row["paid_status"]:
         return row["paid_status"]
     return "unpaid" if row["status"] == "scheduled" else None
@@ -160,7 +141,7 @@ def _mark_paid(conn, payment_id, channel):
         if payment is None or payment["status"] != "pending":
             return False
         request = query_one(conn, "SELECT status FROM requests WHERE id = ?", (payment["request_id"],))
-        # Paid after the session was cancelled (the checkout tab was still open): owe it back at once.
+        # Paid after the session was cancelled: refund it.
         status = "paid" if request["status"] in ("scheduled", "logged", "confirmed", "disputed") else "refund_due"
         conn.execute(
             "UPDATE payments SET status = ?, channel = ?, paid_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'",
@@ -213,11 +194,7 @@ def complete_simulated(conn, user, payment_id, data):
 
 
 def on_cancel(conn, request_id):
-    """Called inside the cancel transaction: a paid session that won't happen is owed back.
-
-    Unfinished checkouts are closed too, so a tab left open can't take
-    money for a cancelled session without it being flagged.
-    """
+    """On cancel: paid becomes refund_due, open checkouts expire."""
     conn.execute("UPDATE payments SET status = 'refund_due', updated_at = ? WHERE request_id = ? AND status = 'paid'", (stamp(), request_id))
     conn.execute("UPDATE payments SET status = 'expired', updated_at = ? WHERE request_id = ? AND status = 'pending'", (stamp(), request_id))
 

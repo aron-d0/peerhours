@@ -1,5 +1,4 @@
-"""HTML pages. They are thin: the server sends the page, and the page's
-JavaScript loads and changes data through the /api routes."""
+"""HTML pages."""
 
 from flask import Blueprint, abort, g, redirect, render_template, request, send_from_directory
 
@@ -130,8 +129,7 @@ def compare():
     return render_template("compare.html")
 
 
-# The architecture page is kept in docs/ (the course asks for it there) and
-# served by the app as well, so the same file is the repo copy and the live one.
+# Architecture page, served from docs/.
 @pages.get("/architecture")
 def architecture():
     return send_from_directory(DOCS_DIR, "architecture.html")

@@ -1,7 +1,4 @@
-/* PeerHours: "ruled notebook".
-   Chalkboard green, paper cream, highlighter yellow, ballpoint blue, red-pen
-   errors. Square corners everywhere: index cards and notebook pages, not
-   rounded app bubbles. */
+/* PeerHours styles: ruled-notebook look, square corners. */
 
 @font-face { font-family: "Schibsted Grotesk"; src: url("/static/fonts/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Source Sans 3"; src: url("/static/fonts/source-sans-3.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }

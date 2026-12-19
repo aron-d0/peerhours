@@ -1,24 +1,4 @@
-"""The tutoring request workflow, written down as data.
-
-Every status change in the system goes through can_transition(), so this
-table IS the workflow:
-
-    pending ──► scheduled ──► logged ──► confirmed
-       │            │            │
-       ├► declined  ├► cancelled └► disputed ──► confirmed
-       └► cancelled └► no_show              └──► voided
-
-- pending:   a tutee asked a chosen tutor; the slot is held.
-- scheduled: the tutor accepted. The session will happen.
-- logged:    the tutor recorded how long it actually took.
-- confirmed: the tutee agreed, so the minutes count as service hours.
-- disputed:  the tutee disagreed; a coordinator decides.
-- declined, cancelled, no_show, voided: final. Nothing leaves them.
-
-Hours only count after a second person agrees (tutee or coordinator).
-That is the point of the system: paper logs could be filled in by the
-tutor alone.
-"""
+"""Request status workflow. Every change goes through assert_transition()."""
 
 from errors import PermissionDenied, TransitionError
 
@@ -40,8 +20,7 @@ FINAL_STATUSES = frozenset(status for status, nexts in STATUS_TRANSITIONS.items(
 # A pending or scheduled request holds the tutor's (and tutee's) time slot.
 SLOT_HOLDING_STATUSES = ("pending", "scheduled")
 
-# Who may make each change. Anything missing here is refused even if the
-# workflow allows it: e.g. a tutee can't accept a request for the tutor.
+# Which role may make each change.
 ROLE_TRANSITIONS = {
     "tutee": {("pending", "cancelled"), ("scheduled", "cancelled"), ("logged", "confirmed"), ("logged", "disputed")},
     "tutor": {("pending", "scheduled"), ("pending", "declined"), ("scheduled", "cancelled"), ("scheduled", "no_show"), ("scheduled", "logged")},
@@ -60,8 +39,7 @@ STATUS_LABELS = {
     "voided": "Voided by coordinator",
 }
 
-# Session length limits, in minutes. Quarter-hour steps match how paper
-# logs were filled in, and 3 hours is the longest a room is booked.
+# Session length limits, in minutes.
 DURATION_MIN, DURATION_MAX, DURATION_STEP = 30, 180, 15
 # How far ahead a session can be booked: the current term only.
 BOOK_AHEAD_DAYS = 60

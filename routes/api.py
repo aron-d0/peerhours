@@ -1,10 +1,4 @@
-"""The REST API. Every route lives under /api and speaks JSON.
-
-Status codes used: 200 OK, 201 created, 204 deleted (no body), 400 bad
-input, 401 not logged in, 403 not allowed, 404 not found, 409 clashes
-with saved data, 429 too many tries, 500 our bug. Every error has the
-same shape: {"error": "message"} (plus "fields" for form errors).
-"""
+"""REST API under /api. Errors are {"error": "message"}."""
 
 from flask import Blueprint, current_app, g, jsonify, request, session
 
@@ -183,7 +177,7 @@ def log_hours(request_id):
 @api.get("/calendar")
 @api_login_required()
 def general_calendar():
-    """Holidays, tutors' free times and your sessions for ?view=week|month&from=&to= (filters: subject_id, tutor_id)."""
+    """Calendar data for a week or month."""
     return jsonify(calendar.build_calendar(get_db(), g.user, request.args))
 
 

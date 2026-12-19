@@ -11,8 +11,7 @@ class CleanStage(RowCheckingStage):
     description = "Trim and normalise values (e-mail case, subject codes, times) and remove duplicate rows."
 
     def process(self, records):
-        # A set of rows already seen. The same paper page typed in twice is
-        # the most common mistake, and a set answers "seen it?" instantly.
+        # Rows already seen, to drop duplicates.
         self._seen = set()
         self._first_row = {}
         return super().process(records)

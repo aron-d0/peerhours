@@ -1,12 +1,4 @@
-"""Ranking tutors for a tutee's request.
-
-Each rule is a class with one job, and all of them share the MatchRule
-parent. The Matcher just asks every rule for a score() and adds them up;
-it never needs to know which rule is which (polymorphism). The case asks
-for matching by subject and schedule, so there are two rules.
-
-A rule returns a Score, or None to rule the tutor out completely.
-"""
+"""Tutor ranking: each MatchRule scores a tutor; the Matcher adds the scores."""
 
 from typing import NamedTuple
 
@@ -59,8 +51,7 @@ class SubjectRule(MatchRule):
             return None
         if depth == 0:
             return Score(self.max_points, "Tutors this subject")
-        # Someone who tutors a later course has passed this one, but a
-        # tutor of the subject itself is still the better match.
+        # A direct tutor of the subject ranks above a tutor of a later course.
         points = max(self.max_points - self.PER_STEP_PENALTY * depth, 10)
         return Score(points, f"Tutors a course {depth} step{'s' if depth > 1 else ''} after this one")
 

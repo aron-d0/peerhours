@@ -1,9 +1,4 @@
-"""Shared test setup: a fresh temporary database per test and small fixtures.
-
-Imported first by every test module, so these environment variables are
-set before config.py is read: tests never touch data/peerhours.db and
-never seed the real sample data by accident.
-"""
+"""Shared test setup: a temporary database per test and fixtures."""
 
 import os
 import shutil
@@ -15,8 +10,7 @@ from unittest import mock
 _TMP = tempfile.mkdtemp(prefix="peerhours-tests-")
 os.environ["DATABASE_PATH"] = os.path.join(_TMP, "import-time.db")
 os.environ["AUTO_SEED"] = "false"
-# Payments run in simulated mode in tests, whatever .env says; the Xendit
-# tests set a fake key themselves. (load_dotenv never overrides a set value.)
+# Tests run in simulated payment mode.
 os.environ["XENDIT_SECRET_KEY"] = ""
 
 import requests  # noqa: E402
@@ -33,7 +27,7 @@ PASSWORD = "secret123"
 
 
 def next_open_day(min_days_ahead=2):
-    """A future Monday–Friday that isn't a fixed-date holiday."""
+    """A future weekday that isn't a fixed holiday."""
     day = today() + timedelta(days=min_days_ahead)
     fixed = {f"{day.year}-{md}" for md, _ in holidays.FIXED_HOLIDAYS} | {f"{day.year + 1}-{md}" for md, _ in holidays.FIXED_HOLIDAYS}
     while day.weekday() >= 5 or day.isoformat() in fixed:
@@ -42,7 +36,7 @@ def next_open_day(min_days_ahead=2):
 
 
 def last_open_day():
-    """A past Monday–Friday (for sessions that already happened)."""
+    """A past weekday."""
     day = today() - timedelta(days=3)
     while day.weekday() >= 5:
         day -= timedelta(days=1)
@@ -59,8 +53,7 @@ class AppTestCase(unittest.TestCase):
         self.client = self.app.test_client()
         self.conn = connect(self.db_path)
 
-        # No test ever calls the real holiday API: it "fails", so the
-        # fixed-date fallback is used. Tests of the API itself patch it differently.
+        # Holiday API offline in tests, so the fixed-date list is used.
         holidays.clear_cache()
         users.reset_login_throttle()
         self._holiday_patch = mock.patch("services.holidays.requests.get", side_effect=requests.ConnectionError("offline"))
@@ -94,7 +87,7 @@ class AppTestCase(unittest.TestCase):
         self.tutor = self.add_user("tutor", "Tina Santos", "tina@test.example", "BSCS", 4)
         self.tutor2 = self.add_user("tutor", "Tom Lim", "tom@test.example", "BSCS", 3)
         self.coord = self.add_user("coordinator", "Cora Ramos", "cora@test.example", "Student Services", None)
-        # Tina tutors Data Structures (so also CC102, CC101 via prerequisites); Tom tutors CC101 only.
+        # Tina tutors CC103 (and its prerequisites); Tom tutors CC101.
         self.conn.execute("INSERT INTO tutor_subjects VALUES (?, ?)", (self.tutor, self.cc103))
         self.conn.execute("INSERT INTO tutor_subjects VALUES (?, ?)", (self.tutor2, self.cc101))
         for weekday in range(6):
@@ -102,8 +95,7 @@ class AppTestCase(unittest.TestCase):
             self.conn.execute("INSERT INTO availability (tutor_id, weekday, start_minute, end_minute) VALUES (?, ?, ?, ?)", (self.tutor2, weekday, 13 * 60, 17 * 60))
 
     def insert_request(self, status="pending", day=None, start=9 * 60, duration=60, tutee=None, tutor=None, subject=None, logged_minutes=None, paid=None):
-        """A request straight into the database. Past "pending", it is paid
-        (as it would be in real use) unless the test passes paid=False."""
+        """Insert a request directly; paid by default once past pending."""
         day = day or next_open_day()
         request_id = self.conn.execute(
             """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes, status, price)

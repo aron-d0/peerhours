@@ -17,8 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // One-click sample log-ins: fill in that account's e-mail and password,
-  // then submit the form, so it goes through the same log-in as typing them.
+  // Sample log-in buttons: fill in the form and submit it.
   document.querySelectorAll("[data-sample-email]").forEach(function (button) {
     button.addEventListener("click", function () {
       loginForm.elements.email.value = button.dataset.sampleEmail;

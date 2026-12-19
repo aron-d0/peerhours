@@ -1,5 +1,4 @@
-// Shows a tutoring request as a log entry with the buttons the viewer may use.
-// Shared by the tutee, tutor and coordinator dashboards.
+// A request as a list entry with the viewer's buttons.
 (function () {
   "use strict";
 

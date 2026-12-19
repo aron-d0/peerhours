@@ -1,9 +1,4 @@
-"""Tutoring requests: create, edit, delete, status changes and logging hours.
-
-The rule for every write here: check first (so the user gets a clear
-message), then check again inside the transaction, because another
-person may have booked the same slot in the milliseconds in between.
-"""
+"""Tutoring requests. Clashes are checked again inside the transaction."""
 
 from datetime import timedelta
 
@@ -138,11 +133,7 @@ def check_session_slot(form, day, start, duration):
 
 
 def _clash(conn, person_id, day, start, end, exclude_id=None):
-    """The first slot-holding request of this person that overlaps [start, end), or None.
-
-    It looks at both sides: someone who is a tutee and a tutor can't be
-    getting help and giving it at the same time.
-    """
+    """The person's first overlapping request (as tutee or tutor), or None."""
     return query_one(
         conn,
         f"""SELECT id, start_minute, duration_minutes FROM requests
@@ -327,8 +318,7 @@ def change_status(conn, user, request_id, data):
         if wanted == "scheduled":
             day = row["session_date"]
             end = row["start_minute"] + row["duration_minutes"]
-            # Either side counts: a tutor who also gets help can't accept a
-            # session that overlaps one they booked as a tutee.
+            # Check the tutor's sessions as tutor and as tutee.
             other = query_one(
                 conn,
                 "SELECT id FROM requests WHERE (tutor_id = ? OR tutee_id = ?) AND session_date = ? AND status = 'scheduled' AND id != ? AND start_minute < ? AND start_minute + duration_minutes > ?",

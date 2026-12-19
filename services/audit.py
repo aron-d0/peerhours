@@ -16,12 +16,7 @@ def record(conn, actor_id, action, target="", detail=None):
 
 
 def queue_email(conn, to_email, subject, body, request_id=None):
-    """Simulated e-mail: the message is stored in the outbox table, not sent.
-
-    A real provider would need a verified sender domain and an API key.
-    The coordinator's Outbox tab shows exactly what would have been sent,
-    which is enough to demonstrate the match-notice feature honestly.
-    """
+    """Store an e-mail in the outbox instead of sending it."""
     conn.execute(
         "INSERT INTO outbox (to_email, subject, body, request_id, created_at) VALUES (?, ?, ?, ?, ?)",
         (to_email, subject, body, request_id, stamp()),

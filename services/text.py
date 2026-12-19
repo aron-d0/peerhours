@@ -3,10 +3,7 @@
 import re
 import unicodedata
 
-# Control bytes (except tab and newline), zero-width characters and the
-# bidi override marks. They render as nothing but can hide or reorder
-# text, e.g. a name that displays as "Ana" but sorts and searches as
-# something else. They arrive mostly by pasting from old documents.
+# Control, zero-width and bidi characters.
 _INVISIBLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩﻿]")
 _SPACES = re.compile(r"[ \t]+")
 

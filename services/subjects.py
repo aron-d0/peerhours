@@ -85,8 +85,7 @@ def update_subject(conn, actor, subject_id, data):
 
 def delete_subject(conn, actor, subject_id):
     subject = get_subject(conn, subject_id)
-    # Requests and hour logs point at the subject; deleting it would erase
-    # what those sessions were about. Tutor qualifications can just go.
+    # Keep the subject on old requests; remove tutor qualifications.
     in_use = query_one(
         conn,
         "SELECT (SELECT COUNT(*) FROM requests WHERE subject_id = ?) + (SELECT COUNT(*) FROM session_logs WHERE subject_id = ?) AS n",

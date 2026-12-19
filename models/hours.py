@@ -1,9 +1,4 @@
-"""Service hours for the tutors' summary and certificate list.
-
-Minutes are stored (never fractions of hours), so totals are exact. A tutor
-appears on the certificate list once they have confirmed service hours; the
-certificate states exactly how many.
-"""
+"""Service hours summary and certificate list."""
 
 
 class HoursSummary:

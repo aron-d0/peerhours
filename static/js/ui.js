@@ -1,9 +1,8 @@
-// Shared browser helpers: API calls, toasts, confirm dialogs, form errors.
-// Every page script uses window.PH instead of repeating these.
+// Shared browser helpers (window.PH).
 (function () {
   "use strict";
 
-  /** Call our API. Resolves with the JSON body; rejects with an Error that has .status and .fields. */
+  /** Call the API. Rejects with an Error carrying .status and .fields. */
   async function api(path, options) {
     options = options || {};
     const init = { method: options.method || "GET", headers: { Accept: "application/json" }, credentials: "same-origin" };
@@ -50,7 +49,7 @@
     setTimeout(function () { item.remove(); }, kind === "error" ? 6000 : 3500);
   }
 
-  /** A themed confirm dialog (never the browser's confirm()). Resolves true/false, or the typed text when askText is set. */
+  /** Styled confirm dialog. Resolves true/false, or the typed text. */
   function confirmDialog(opts) {
     return new Promise(function (resolve) {
       const dialog = document.createElement("dialog");
@@ -121,7 +120,7 @@
     if (summary) summary.textContent = "";
   }
 
-  /** Run an async action with the button showing a spinner and disabled meanwhile (no double submits). */
+  /** Disable the button and show a spinner while the action runs. */
   async function busy(button, work) {
     if (!button || button.getAttribute("aria-busy") === "true") return;
     button.setAttribute("aria-busy", "true");
@@ -160,7 +159,7 @@
   function clock(minutes) { return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0"); }
   function label(minutes) { const h = Math.floor(minutes / 60); return (h % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0") + (h < 12 ? " AM" : " PM"); }
 
-  /** A <select> of times every 15 minutes from `from` to `to` (minutes after midnight): no typing. */
+  /** Time picker in 15-minute steps. */
   function timeSelect(attrs, from, to, minutes) {
     const select = el("select", attrs);
     for (let m = from; m <= to; m += 15) select.append(el("option", { value: clock(m), text: label(m) }));
@@ -233,9 +232,7 @@
     });
   }
 
-  // Show / hide password: an eye button inside every password box. The
-  // password is only shown while the person asks for it, and is masked
-  // again before the form is sent (so the browser never saves it as text).
+  // Show/hide button for password inputs.
   const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
   function addRevealButtons(root) {

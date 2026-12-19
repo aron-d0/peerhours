@@ -1,15 +1,4 @@
-"""What a tutoring session costs.
-
-One rule, on purpose: a flat hourly rate, charged for the session's
-length. No holiday prices, no deposits, no discounts. 150 pesos an hour
-is in the usual range for student peer tutors here (100 to 300 pesos).
-
-The rate lives in the settings table so the coordinator can change it
-from their dashboard. A session's price is worked out once, when it is
-requested (and again if the tutee edits a pending request), and saved on
-the request. Changing the rate later never changes what an existing
-session costs.
-"""
+"""Session price: a flat hourly rate (150 pesos by default), saved on the request."""
 
 from db import query_one, transaction
 from services import audit
@@ -27,11 +16,7 @@ def hourly_rate(conn):
 
 
 def price_for(minutes, rate):
-    """Pesos for a session of `minutes` at `rate` an hour, rounded to the nearest peso.
-
-    45 minutes at 150 = 112.5 -> 113. Integer maths (adding half the
-    divisor before dividing) avoids float rounding surprises.
-    """
+    """Price for a session, rounded to the nearest peso."""
     return (minutes * rate + 30) // 60
 
 

@@ -1,21 +1,4 @@
-"""The general calendar: holidays, tutors' free times and your own sessions.
-
-Free time is worked out, not stored. For each day in the range:
-
-    a tutor's weekly free blocks for that weekday           (availability)
-  − the times they already hold (pending or scheduled,
-    as tutor or as tutee)                                   (requests)
-  − the past, Sundays, holidays and days past the booking window
-  = what can still be booked
-
-and then cut into 30-minute slots. The week view shows, per slot, which
-tutors are free and for how long. The month view only needs a count of
-free tutors per day, so it skips the slot lists (a month of them would
-be hundreds of kilobytes).
-
-Every rule here is one the booking form already enforces, so the
-calendar never offers a time that booking would then refuse.
-"""
+"""Calendar data: free tutor slots, holidays and the viewer's sessions."""
 
 from datetime import timedelta
 
@@ -63,11 +46,7 @@ def _optional_id(args, name, label):
 
 
 def free_intervals(windows, busy, open_from=CAMPUS_OPEN):
-    """Subtract busy times from free windows: [(start, end)] minus [(start, end)].
-
-    Pieces shorter than the shortest session are dropped, since nobody
-    could book them. Both lists are minutes after midnight.
-    """
+    """Free windows minus busy times; drops pieces too short to book."""
     result = []
     for w_start, w_end in windows:
         pieces = [(max(w_start, open_from), w_end)]
@@ -105,8 +84,7 @@ def build_calendar(conn, viewer, args):
             holiday_source = "fallback"
         holidays.update({item["date"]: item["name"] for item in items})
 
-    # Which tutors: active, holding the tutor role, teaching the subject
-    # (directly or through a later subject that needs it), never yourself as a tutee.
+    # Active tutors of the subject, excluding the tutee.
     tutors = query_all(conn, f"SELECT id, full_name FROM users WHERE {IS_TUTOR} AND is_active = 1 ORDER BY full_name")
     if subject_id is not None:
         prerequisites = prerequisite_map(conn)

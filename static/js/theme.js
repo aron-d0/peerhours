@@ -1,5 +1,4 @@
-// Loaded in <head> (not deferred) so the saved theme applies before the
-// page paints: no flash of the light page for someone who chose dark.
+// Apply the saved theme before the page paints.
 (function () {
   var saved = null;
   try { saved = localStorage.getItem("peerhours-theme"); } catch (e) { /* private mode: just follow the system */ }

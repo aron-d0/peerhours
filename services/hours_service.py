@@ -23,7 +23,7 @@ def summaries(conn, tutor_id=None):
 
 
 def certificate_list(conn):
-    """Every tutor with confirmed service hours, most hours first; each certificate states the hours."""
+    """Tutors with confirmed hours, most first."""
     return [summary.to_dict() for summary in summaries(conn) if summary.has_certificate]
 
 
