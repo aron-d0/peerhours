@@ -19,6 +19,17 @@
     const who = viewer === "tutee" ? "with " + req.tutor_name : viewer === "tutor" ? "for " + req.tutee_name : req.tutee_name + " → " + req.tutor_name;
     const buttons = [];
 
+    if (req.can_pay && handlers.onPay) {
+      const pay = PH.el("button", { type: "button", className: "btn small", text: "Pay " + req.price_label });
+      pay.addEventListener("click", function () { handlers.onPay(req, pay); });
+      buttons.push(pay);
+      if (req.pending_payment_id && handlers.onCheckPayment) {
+        // Back from the checkout tab without being redirected? This asks the payment provider.
+        const check = PH.el("button", { type: "button", className: "btn small secondary", text: "Check payment" });
+        check.addEventListener("click", function () { handlers.onCheckPayment(req.pending_payment_id, check); });
+        buttons.push(check);
+      }
+    }
     if (req.can_log && handlers.onLog) {
       buttons.push(PH.el("button", { type: "button", className: "btn small", text: "Log hours", onclick: function () { handlers.onLog(req); } }));
     }
@@ -51,7 +62,9 @@
       PH.el("h3", {}, [document.createTextNode(req.subject_code + " · " + req.subject_title + " ")]),
       PH.el("div", { className: "meta" }, [
         PH.el("span", { className: "badge " + req.status, text: req.status_label }),
-        document.createTextNode("  " + req.time_label + " · " + req.duration_label + " · " + who),
+        req.payment ? document.createTextNode(" ") : null,
+        req.payment ? PH.el("span", { className: "badge pay-" + req.payment, text: req.payment_label }) : null,
+        document.createTextNode("  " + req.time_label + " · " + req.duration_label + " · " + req.price_label + " · " + who),
       ]),
       PH.el("p", { className: "note", text: "“" + req.topic + "”" }),
     ];

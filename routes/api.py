@@ -11,7 +11,7 @@ from flask import Blueprint, current_app, g, jsonify, request, session
 from db import get_db, query_one
 from errors import NotFound, ValidationError
 from pipeline.run import last_run, run_pipeline
-from services import hours_service, requests_service, subjects, tutors, users
+from services import calendar, hours_service, payments, pricing, requests_service, subjects, tutors, users
 from services.holidays import holidays_for
 from services.timeutil import today
 
@@ -176,6 +176,62 @@ def change_status(request_id):
 @api_login_required("tutor")
 def log_hours(request_id):
     return jsonify(request=requests_service.log_hours(get_db(), g.user, request_id, json_body())), 201
+
+
+# ---- Calendar ---------------------------------------------------------------
+
+@api.get("/calendar")
+@api_login_required()
+def general_calendar():
+    """Holidays, tutors' free times and your sessions for ?view=week|month&from=&to= (filters: subject_id, tutor_id)."""
+    return jsonify(calendar.build_calendar(get_db(), g.user, request.args))
+
+
+# ---- Payments -----------------------------------------------------------------
+
+@api.get("/rate")
+@api_login_required()
+def get_rate():
+    return jsonify(pricing.rate_info(get_db()))
+
+
+@api.put("/rate")
+@api_login_required("coordinator")
+def set_rate():
+    return jsonify(pricing.set_hourly_rate(get_db(), g.user, json_body()))
+
+
+@api.post("/requests/<int:request_id>/payments")
+@api_login_required("tutee")
+def start_payment(request_id):
+    """Open a checkout for a scheduled session. The amount is the request's saved price."""
+    return jsonify(payments.start(get_db(), g.user, request_id, request.host_url)), 201
+
+
+@api.get("/payments")
+@api_login_required("coordinator")
+def payments_overview():
+    return jsonify(payments.overview(get_db()))
+
+
+@api.post("/payments/<int:payment_id>/sync")
+@api_login_required("tutee", "coordinator")
+def sync_payment(payment_id):
+    """Ask Xendit for the invoice's real status (used on return from the checkout page)."""
+    return jsonify(payment=payments.sync(get_db(), g.user, payment_id))
+
+
+@api.post("/payments/<int:payment_id>/simulate")
+@api_login_required("tutee")
+def simulate_payment(payment_id):
+    """The simulated checkout's Pay / Fail buttons. Off whenever Xendit is configured."""
+    return jsonify(payment=payments.complete_simulated(get_db(), g.user, payment_id, json_body()))
+
+
+@api.put("/payments/<int:payment_id>/refunded")
+@api_login_required("coordinator")
+def mark_refunded(payment_id):
+    return jsonify(payment=payments.mark_refunded(get_db(), g.user, payment_id))
 
 
 # ---- Hours and certificates -------------------------------------------------

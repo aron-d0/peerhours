@@ -24,8 +24,9 @@ from models.request import (
     allowed_actions,
     assert_transition,
 )
-from services import audit
+from services import audit, payments
 from services.holidays import holiday_on
+from services.pricing import hourly_rate, peso, price_for
 from services.timeutil import format_duration, format_time, now_minute, stamp, today
 from services.tutors import ensure_subject_exists, find_matches
 from services.validation import Form
@@ -37,7 +38,9 @@ REQUEST_SELECT = """
 SELECT r.*, s.code AS subject_code, s.title AS subject_title,
        tutee.full_name AS tutee_name, tutee.email AS tutee_email,
        tutor.full_name AS tutor_name, tutor.email AS tutor_email,
-       l.minutes AS logged_minutes, l.notes AS log_notes, l.counted AS log_counted
+       l.minutes AS logged_minutes, l.notes AS log_notes, l.counted AS log_counted,
+       (SELECT p.status FROM payments p WHERE p.request_id = r.id AND p.status IN ('paid', 'refund_due', 'refunded')) AS paid_status,
+       (SELECT MAX(p.id) FROM payments p WHERE p.request_id = r.id AND p.status = 'pending') AS pending_payment_id
   FROM requests r
   JOIN subjects s ON s.id = r.subject_id
   JOIN users tutee ON tutee.id = r.tutee_id
@@ -58,6 +61,11 @@ def serialize(row, viewer):
     item["actions"] = [action for action in actions if action != "logged"]
     item["can_log"] = "logged" in actions
     item["can_edit"] = viewer.role == "tutee" and row["status"] == "pending"
+    item["price_label"] = peso(row["price"])
+    state = payments.payment_state(row)
+    item["payment"] = state
+    item["payment_label"] = payments.PAYMENT_LABELS.get(state)
+    item["can_pay"] = viewer.role == "tutee" and state == "unpaid"
     return item
 
 
@@ -207,9 +215,9 @@ def create_request(conn, tutee, data):
     with transaction(conn):
         _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration)  # the real guard, under the write lock
         cursor = conn.execute(
-            """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes, match_score)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (tutee.id, tutor_id, subject_id, topic, day.isoformat(), start, duration, match["score"]),
+            """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes, match_score, price)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (tutee.id, tutor_id, subject_id, topic, day.isoformat(), start, duration, match["score"], price_for(duration, hourly_rate(conn))),
         )
         request_id = cursor.lastrowid
         row = _load(conn, request_id)
@@ -266,8 +274,9 @@ def edit_request(conn, tutee, request_id, data):
         _assert_no_clash(conn, tutee.id, tutor_id, day, start, duration, exclude_id=request_id)
         conn.execute(
             """UPDATE requests SET subject_id = ?, tutor_id = ?, topic = ?, session_date = ?, start_minute = ?,
-                      duration_minutes = ?, match_score = ?, updated_at = ? WHERE id = ?""",
-            (subject_id, tutor_id, topic, day.isoformat(), start, duration, match["score"], stamp(), request_id),
+                      duration_minutes = ?, match_score = ?, price = ?, updated_at = ? WHERE id = ?""",
+            (subject_id, tutor_id, topic, day.isoformat(), start, duration, match["score"],
+             price_for(duration, hourly_rate(conn)), stamp(), request_id),
         )
         audit.record(conn, tutee.id, "request.edit", f"request:{request_id}")
     return serialize(_load(conn, request_id), tutee)
@@ -335,6 +344,8 @@ def change_status(conn, user, request_id, data):
             conn.execute("UPDATE session_logs SET counted = 1 WHERE request_id = ?", (request_id,))
         elif wanted == "voided":
             conn.execute("UPDATE session_logs SET counted = 0 WHERE request_id = ?", (request_id,))
+        elif wanted == "cancelled":
+            payments.on_cancel(conn, request_id)  # paid, then cancelled: the coordinator owes it back
         audit.record(conn, user.id, f"request.{wanted}", f"request:{request_id}", {"from": current, "note": note})
         _notify_status(conn, row, wanted, note, user)
     return serialize(_load(conn, request_id), user)
@@ -371,6 +382,8 @@ def log_hours(conn, tutor, request_id, data):
     assert_transition(row["status"], "logged", tutor.role)
     if not _session_started(row):
         raise ConflictError("You can log hours once the session has started.")
+    if not payments.is_paid(conn, request_id):
+        raise ConflictError("The tutee hasn't paid for this session yet, so it can't be logged. They can pay from their dashboard.")
 
     with transaction(conn):
         current = query_one(conn, "SELECT status FROM requests WHERE id = ?", (request_id,))["status"]

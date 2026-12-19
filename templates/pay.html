@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pay.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="card checkout" aria-labelledby="pay-title" data-payment="{{ payment.id }}">
+  <span class="eyebrow">Simulated checkout</span>
+  <h1 id="pay-title">Pay for your session</h1>
+  <p class="notice">No money moves here. This page stands in for Xendit's checkout because no Xendit key is set on this server. With a key, the same button opens Xendit's test-mode page (GCash, Maya, cards).</p>
+  <dl>
+    <dt>Session</dt><dd>{{ payment.subject_code }} with {{ payment.tutor_name }}</dd>
+    <dt>Date</dt><dd>{{ payment.session_date }}</dd>
+    <dt>Reference</dt><dd class="mono">{{ payment.reference_no }}</dd>
+    <dt>Amount</dt><dd class="total">{{ payment.amount_label }}</dd>
+  </dl>
+  {% if payment.status == 'pending' %}
+    <p class="form-error" role="alert"></p>
+    <div class="actions">
+      <button class="btn" type="button" data-outcome="paid">Pay {{ payment.amount_label }} with GCash</button>
+      <button class="btn secondary" type="button" data-outcome="failed">Make the payment fail</button>
+    </div>
+  {% else %}
+    <p class="notice warn">This checkout is already {{ payment.status.replace('_', ' ') }}.</p>
+    <a class="btn secondary" href="/tutee">Back to your sessions</a>
+  {% endif %}
+</section>
+{% endblock %}

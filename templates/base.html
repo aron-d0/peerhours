@@ -21,6 +21,7 @@
       <nav class="nav" aria-label="Main">
         {% if current_user %}
           <a href="{{ current_user.home_path() }}" {% if request.path == current_user.home_path() %}aria-current="page"{% endif %}>Dashboard</a>
+          <a href="/calendar" {% if request.path == '/calendar' %}aria-current="page"{% endif %}>Calendar</a>
           <a href="/subjects" {% if request.path == '/subjects' %}aria-current="page"{% endif %}>Subjects</a>
           <a href="/pipeline" {% if request.path == '/pipeline' %}aria-current="page"{% endif %}>Pipeline</a>
           {% if current_user.roles|length > 1 %}

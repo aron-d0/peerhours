@@ -1,4 +1,4 @@
-// Coordinator dashboard: hours, certificates, disputes, requests, subjects, users, outbox.
+// Coordinator dashboard: hours, certificates, disputes, requests, payments, subjects, users, outbox.
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
   PH.initTabs(document.querySelector(".tabs"));
@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", function () {
       PHRequests.renderList(box, data.requests, "coordinator", { reload: reloadWork }, "No requests with this status.");
     } catch (error) { fail(box, error); }
   }
-  function reloadWork() { loadDisputes(); loadAll(); loadHours(); }
+  function reloadWork() { loadDisputes(); loadAll(); loadHours(); loadPayments(); }
   $("#status-filter").addEventListener("change", loadAll);
 
   // ---- Subjects ------------------------------------------------------------------
@@ -240,12 +240,83 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (error) { fail(box, error); }
   }
 
+  // ---- Payments ----------------------------------------------------------------------
+  const PAY_LABELS = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded" };
+  async function loadPayments() {
+    const box = $("[data-payments]");
+    try {
+      const [data, rate] = await Promise.all([PH.api("/payments"), PH.api("/rate")]);
+      $("#rate-form").elements.hourly_rate.value = String(rate.hourly_rate);
+      $("[data-count-refunds]").textContent = data.refunds.length ? "(" + data.refunds.length + ")" : "";
+      box.innerHTML = "";
+      box.append(PH.el("p", { className: "notice", text: data.mode === "xendit"
+        ? "Payments run through Xendit in test mode: real checkout pages, no real money."
+        : "No Xendit key is set on this server, so tutees use the simulated checkout. No money moves." }));
+      box.append(PH.el("div", { className: "stat-row" }, [
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: data.collected_label }), PH.el("span", { text: "collected this month" })]),
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: String(data.sessions) }), PH.el("span", { text: "sessions paid this month" })]),
+        PH.el("div", { className: "stat" }, [PH.el("strong", { text: data.refund_due_label }), PH.el("span", { text: "to refund (" + data.refunds.length + ")" })]),
+      ]));
+      box.append(PH.el("h2", { text: "Refunds to send" }));
+      if (!data.refunds.length) {
+        box.append(PH.el("p", { className: "empty", text: "Nothing to refund. A paid session that gets cancelled shows up here." }));
+      } else {
+        box.append(table(["Tutee", "Session", { label: "Amount", num: true }, "Paid", ""], data.refunds.map(function (p) {
+          const done = PH.el("button", { type: "button", className: "btn small", text: "Mark refunded" });
+          done.addEventListener("click", function () { markRefunded(p, done); });
+          return PH.el("tr", {}, [
+            PH.el("td", { text: p.tutee_name }),
+            PH.el("td", { text: p.subject_code + " with " + p.tutor_name + ", " + p.session_date }),
+            PH.el("td", { className: "num mono", text: p.amount_label }),
+            PH.el("td", { className: "mono small", text: p.paid_at }),
+            PH.el("td", {}, [done]),
+          ]);
+        }), "Refunds to send"));
+      }
+      box.append(PH.el("h2", { text: "Recent payments (latest 25)" }));
+      if (!data.recent.length) { box.append(PH.el("p", { className: "empty", text: "No payments yet." })); return; }
+      box.append(table(["Paid", "Tutee", "Session", { label: "Amount", num: true }, "Status", "Reference"], data.recent.map(function (p) {
+        return PH.el("tr", {}, [
+          PH.el("td", { className: "mono small", text: p.paid_at }),
+          PH.el("td", { text: p.tutee_name }),
+          PH.el("td", { text: p.subject_code + " with " + p.tutor_name + ", " + p.session_date }),
+          PH.el("td", { className: "num mono", text: p.amount_label }),
+          PH.el("td", {}, [PH.el("span", { className: "badge pay-" + p.status, text: PAY_LABELS[p.status] || p.status })]),
+          PH.el("td", { className: "mono small", text: p.reference_no + (p.provider === "simulated" ? " (simulated)" : "") }),
+        ]);
+      }), "Recent payments"));
+    } catch (error) { fail(box, error); }
+  }
+  async function markRefunded(p, button) {
+    const ok = await PH.confirmDialog({ title: "Mark this refund as sent?", body: p.amount_label + " back to " + p.tutee_name + ". They get a notice.", confirmLabel: "Mark refunded" });
+    if (!ok) return;
+    PH.busy(button, async function () {
+      try {
+        await PH.api("/payments/" + p.id + "/refunded", { method: "PUT" });
+        PH.toast("Refund marked as sent.");
+        loadPayments();
+      } catch (error) { PH.actionError(button, error.message); }
+    });
+  }
+  const rateForm = $("#rate-form");
+  rateForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    PH.busy(rateForm.querySelector("[type=submit]"), async function () {
+      PH.clearErrors(rateForm);
+      try {
+        const data = await PH.api("/rate", { method: "PUT", body: { hourly_rate: Number(rateForm.elements.hourly_rate.value) } });
+        PH.toast("Rate saved: " + data.label + ".");
+      } catch (error) { PH.showErrors(rateForm, error); }
+    });
+  });
+
   // Load what's visible now; the rest when its tab opens.
-  const loaders = { "tab-certs": loadCerts, "tab-requests": loadAll, "tab-subjects": loadSubjects, "tab-users": loadUsers, "tab-outbox": loadOutbox, "tab-disputes": loadDisputes, "tab-hours": loadHours };
+  const loaders = { "tab-payments": loadPayments, "tab-certs": loadCerts, "tab-requests": loadAll, "tab-subjects": loadSubjects, "tab-users": loadUsers, "tab-outbox": loadOutbox, "tab-disputes": loadDisputes, "tab-hours": loadHours };
   document.querySelector(".tabs").addEventListener("tab:shown", function (event) {
     const load = loaders[event.target.id];
     if (load) load();
   });
   loadHours();
   loadDisputes();
+  loadPayments(); // also fills the refund count on the tab
 });

@@ -6,7 +6,7 @@
   <div>
     <span class="eyebrow">Student services coordinator</span>
     <h1>Service hours overview</h1>
-    <p>Tutors' confirmed hours, certificates, disputes and the subject list.</p>
+    <p>Tutors' confirmed hours, certificates, disputes, payments and the subject list.</p>
   </div>
   <a class="btn secondary" href="/pipeline">Import paper logs</a>
 </div>
@@ -16,6 +16,7 @@
   <button role="tab" id="tab-certs" aria-controls="panel-certs" aria-selected="false" tabindex="-1">Certificates</button>
   <button role="tab" id="tab-disputes" aria-controls="panel-disputes" aria-selected="false" tabindex="-1">Disputes <span data-count-disputes></span></button>
   <button role="tab" id="tab-requests" aria-controls="panel-requests" aria-selected="false" tabindex="-1">All requests</button>
+  <button role="tab" id="tab-payments" aria-controls="panel-payments" aria-selected="false" tabindex="-1">Payments <span data-count-refunds></span></button>
   <button role="tab" id="tab-subjects" aria-controls="panel-subjects" aria-selected="false" tabindex="-1">Subjects</button>
   <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" tabindex="-1">Users</button>
   <button role="tab" id="tab-outbox" aria-controls="panel-outbox" aria-selected="false" tabindex="-1">Outbox</button>
@@ -31,6 +32,18 @@
     </div>
   </div>
   <div data-all-requests></div>
+</div>
+<div role="tabpanel" id="panel-payments" aria-labelledby="tab-payments" class="card" hidden>
+  <form id="rate-form" class="rate-form" novalidate>
+    <h2>Hourly rate</h2>
+    <p class="form-error" role="alert"></p>
+    <div class="field-row">
+      <div class="field"><label for="hourly_rate">Pesos per hour</label><input id="hourly_rate" name="hourly_rate" type="number" inputmode="numeric" min="50" max="1000" step="1" required></div>
+    </div>
+    <p class="hint small muted">New requests use the new rate. Sessions already requested keep the price they were given.</p>
+    <button class="btn" type="submit">Save rate</button>
+  </form>
+  <div data-payments><p class="loading">Loading…</p></div>
 </div>
 <div role="tabpanel" id="panel-subjects" aria-labelledby="tab-subjects" class="card" hidden>
   <form id="subject-form" novalidate>

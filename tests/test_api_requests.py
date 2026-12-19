@@ -55,20 +55,30 @@ class WorkflowTests(AppTestCase):
         accepted = self.client.put(f"/api/requests/{request_id}/status", json={"status": "scheduled"})
         self.assertEqual(accepted.get_json()["request"]["status"], "scheduled")
 
-        # 3. The session happens (move it into the past), Tina logs 75 minutes.
+        # 3. The tutee pays (simulated checkout: no Xendit key in tests): ₱150 for one hour.
+        self.login_as("tutee")
+        started = self.client.post(f"/api/requests/{request_id}/payments")
+        self.assertEqual(started.status_code, 201, started.get_json())
+        self.assertEqual((started.get_json()["amount"], started.get_json()["mode"]), (150, "simulated"))
+        payment_id = started.get_json()["payment_id"]
+        paid = self.client.post(f"/api/payments/{payment_id}/simulate", json={"outcome": "paid"})
+        self.assertEqual(paid.get_json()["payment"]["status"], "paid")
+
+        # 4. The session happens (move it into the past), Tina logs 75 minutes.
+        self.login_as("tutor")
         self.conn.execute("UPDATE requests SET session_date = ? WHERE id = ?", (last_open_day().isoformat(), request_id))
         logged = self.client.post(f"/api/requests/{request_id}/log", json={"minutes": 75, "notes": "Linked lists"})
         self.assertEqual(logged.status_code, 201)
         self.assertEqual(self.client.get("/api/hours").get_json()["summary"]["minutes"], 0)  # not yet confirmed
 
-        # 4. The tutee confirms: now it counts.
+        # 5. The tutee confirms: now it counts.
         self.login_as("tutee")
         self.client.put(f"/api/requests/{request_id}/status", json={"status": "confirmed"})
         self.login_as("tutor")
         summary = self.client.get("/api/hours").get_json()["summary"]
         self.assertEqual((summary["minutes"], summary["display"]), (75, "1 h 15 min"))
         actions = [r[0] for r in self.conn.execute("SELECT action FROM audit_log ORDER BY id")]
-        self.assertEqual(actions, ["request.create", "request.scheduled", "request.logged", "request.confirmed"])
+        self.assertEqual(actions, ["request.create", "request.scheduled", "payment.start", "payment.paid", "request.logged", "request.confirmed"])
 
     def test_tutee_disputes_logged_hours(self):
         request_id = self.insert_request("logged", day=last_open_day())

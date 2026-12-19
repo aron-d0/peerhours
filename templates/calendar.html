@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/calendar.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Calendar</span>
+    <h1>Tutoring calendar</h1>
+    <p>Holidays, when tutors are free, and your own sessions, in one place.</p>
+  </div>
+</div>
+
+<div class="cal" id="calendar" data-today="{{ today }}" data-role="{{ current_user.role }}">
+  <div class="cal-toolbar">
+    <button type="button" class="btn small secondary" data-cal="today">Today</button>
+    <span class="cal-step">
+      <button type="button" class="cal-arrow" data-cal="prev" aria-label="Previous">‹</button>
+      <button type="button" class="cal-arrow" data-cal="next" aria-label="Next">›</button>
+    </span>
+    <h2 class="cal-title" aria-live="polite"></h2>
+    <span class="cal-views" role="group" aria-label="View">
+      <button type="button" data-view="week" aria-pressed="true">Week</button>
+      <button type="button" data-view="month" aria-pressed="false">Month</button>
+    </span>
+  </div>
+
+  <div class="cal-body">
+    <aside class="cal-side" aria-label="Filters and legend">
+      <form id="cal-filters" novalidate>
+        <div class="field">
+          <label for="cal-subject">Subject</label>
+          <select id="cal-subject" name="subject_id"><option value="">All subjects</option></select>
+        </div>
+        <div class="field">
+          <label for="cal-tutor">Tutor</label>
+          <select id="cal-tutor" name="tutor_id"><option value="">All tutors</option></select>
+        </div>
+      </form>
+      <h3 class="cal-side-title">Legend</h3>
+      <ul class="cal-legend">
+        <li><span class="swatch free"></span>Tutors free (darker = more of them)</li>
+        <li><span class="swatch session scheduled"></span>Scheduled session</li>
+        <li><span class="swatch session pending"></span>Waiting for the tutor</li>
+        <li><span class="swatch session logged"></span>Logged or confirmed</li>
+        <li><span class="swatch holiday"></span>Holiday (campus closed)</li>
+        <li><span class="swatch closed"></span>Closed or past</li>
+      </ul>
+      <p class="small muted">Mondays to Saturdays, 7:00 AM to 7:00 PM. Free times already leave out sessions that are booked{% if current_user.role == 'tutee' %}, and your own{% endif %}.</p>
+      <p class="notice warn small" data-holiday-note hidden>The holiday service is down right now, so only fixed-date holidays are shown.</p>
+    </aside>
+    <div class="cal-main">
+      <p class="form-error" role="alert" data-cal-error></p>
+      <div data-cal-grid><p class="loading">Loading the calendar…</p></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="slot-dialog" aria-labelledby="slot-title">
+  <h2 id="slot-title"></h2>
+  <div data-slot-body></div>
+  <div class="actions"><button type="button" class="btn secondary" data-close>Close</button></div>
+</dialog>
+{% endblock %}

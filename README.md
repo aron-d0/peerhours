@@ -25,15 +25,17 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 3. Give the student services office a **service-hours summary and certificate list**: every tutor with confirmed hours gets a printable certificate stating those hours.
 4. Import last term's **paper logbook** through a processing pipeline that rejects bad rows with a reason.
 5. Never book a session on a **Philippine public holiday** (Nager.Date API) or a Sunday.
+6. Show everyone one **general calendar** of holidays, tutors' free times and their own sessions.
+7. Charge a **simple, fair price** (one hourly rate) and take payment online before the session, with refunds when a paid session is cancelled.
 
 **Intended users**
 
 | Role | What they do |
 | --- | --- |
-| Tutee | Asks for help, picks a ranked tutor, edits or deletes a request while it's waiting, confirms or disputes logged hours. |
+| Tutee | Asks for help (or picks a free time on the calendar), picks a ranked tutor, edits or deletes a request while it's waiting, pays once the tutor accepts, confirms or disputes logged hours. |
 | Peer tutor | Sets subjects and weekly free times, accepts or declines requests, logs session minutes, watches hours toward a certificate. |
 | *Both* | A student can be a tutee **and** a tutor on one account: "Also tutor" (or "Also get help") adds the other role, and a Tutee / Tutor switch in the header changes which one they're using. |
-| Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, manages subjects and accounts (edit details, set a new password, deactivate), imports paper logs, reads the notice outbox. |
+| Student services coordinator | Sees every tutor's hours, prints certificates, resolves disputes, sets the hourly rate, sends refunds, manages subjects and accounts (edit details, set a new password, deactivate), imports paper logs, reads the notice outbox. |
 
 **Assumptions the case left open.** The case card names the features but not these numbers, so we chose realistic values. Each is one setting in the file shown, for a school to change.
 
@@ -47,11 +49,15 @@ Case study CS-06, Peer Tutoring Matching and Hours Log · Python 3 · Flask · S
 | Paper-log rows accepted from 15 to 240 minutes | `pipeline/validate.py` → `MIN_MINUTES`, `MAX_MINUTES` |
 | Certificate list: every tutor with confirmed hours; the certificate states them | `models/hours.py` → `HoursSummary.has_certificate` |
 | Log-in limit: 8 failed tries per e-mail per 10 minutes | `services/users.py` → `MAX_FAILED_LOGINS` |
+| Price: ₱150 an hour, charged for the session's length and rounded to the peso (30 min ₱75, 45 min ₱113, 2 h ₱300). Student peer tutors here usually charge ₱100–300 an hour. The coordinator can change it (₱50–1,000); a session keeps the price it was requested at. | `services/pricing.py` → `DEFAULT_HOURLY_RATE`; Payments tab |
+| The tutee pays after the tutor accepts; the tutor can log hours only for a paid session; a paid session that is cancelled is owed back (a no-show isn't) | `services/payments.py` |
 
 ## 3. Features
 
 | Feature | Screenshot |
 | --- | --- |
+| **General calendar** (`/calendar`), laid out like a desk calendar app. The week view has an hour grid with holidays in the all-day row, tutors' free times shaded by how many tutors are free, your own sessions on top, and a line for the current time. The month view shows holidays, sessions and how many tutors are free each day. Filter by subject or tutor. Clicking a free time lists who is free until when; a tutee's **Request** button opens the request form already filled in. Booked times, Sundays, holidays and the past are never offered. | ![Calendar, week view](docs/screenshots/calendar-week.png) ![Calendar, month view](docs/screenshots/calendar-month.png) |
+| **Payment.** Price shown while you choose the length. After the tutor accepts, **Pay ₱150** opens Xendit's test-mode checkout (GCash, Maya, QR Ph, cards), or a clearly labelled simulated checkout when no Xendit key is set. Back on PeerHours the server asks Xendit whether it was paid. The coordinator's **Payments** tab shows this month's takings, refunds to send and the hourly rate. | ![Simulated checkout](docs/screenshots/pay.png) ![Coordinator payments tab](docs/screenshots/coordinator-payments.png) |
 | **Ranked matching** by subject (prerequisite chains included) and schedule, 50 points each; tutors who are already booked or not free are left out. | ![Tutee search with ranked tutor cards](docs/screenshots/tutee-matches.png) |
 | **Tutee dashboard.** Upcoming sessions, hours to confirm, history; edit or delete a request while it's pending. | ![Tutee dashboard](docs/screenshots/tutee-dashboard.png) |
 | **Tutor dashboard.** Requests to accept or decline, schedule, hours log, confirmed hours so far. | ![Tutor dashboard](docs/screenshots/tutor-dashboard.png) |
@@ -74,7 +80,7 @@ Also: every conflict is shown where it happens (a time you or the tutor already 
 | Language | Python 3.11+ (3.12 on Railway, tested on 3.14) | Course requirement |
 | Web framework | Flask 3 | Routing, templates, sessions; small enough to read in full |
 | Database | SQLite via the standard `sqlite3` module | No server to run; one file on a Railway volume |
-| External API | Nager.Date via `requests` | Philippine public holidays, no key needed |
+| External APIs | Nager.Date and Xendit via `requests` | Philippine public holidays (no key); payments in test mode (secret key from `.env`) |
 | Config | `python-dotenv` | Settings and secrets come from `.env`, never the code |
 | Server | gunicorn | Production WSGI server on Railway |
 | Frontend | Jinja templates, plain JavaScript, hand-written CSS | No build step; self-hosted fonts (Schibsted Grotesk, Source Sans 3, IBM Plex Mono) |
@@ -91,7 +97,7 @@ Also: every conflict is shown where it happens (a time you or the tutor already 
 | itsdangerous | 2.2.0 | signs the session cookie |
 | click | 8.5.1 | the `flask` command |
 | blinker | 1.9.0 | Flask signals (dependency) |
-| requests | 2.34.2 | calling the Nager.Date API |
+| requests | 2.34.2 | calling the Nager.Date and Xendit APIs |
 | urllib3, idna, certifi, charset-normalizer | 2.8.0, 3.21, 2026.11.20, 3.5.3 | dependencies of requests (HTTPS, certificates) |
 | python-dotenv | 1.2.4 | loading `.env` |
 | tzdata | 2026.6 | the Asia/Manila time zone, for computers that don't ship one (Windows) |
@@ -99,7 +105,7 @@ Also: every conflict is shown where it happens (a time you or the tutor already 
 
 ## 5. System architecture
 
-Full page: **[/architecture](https://peerhours.up.railway.app/architecture)** (source: [`docs/architecture.html`](docs/architecture.html)), with layers, connections, build/deploy steps, the pipeline, three numbered runtime flows, the legend and a not-built list.
+Full page: **[/architecture](https://peerhours.up.railway.app/architecture)** (source: [`docs/architecture.html`](docs/architecture.html)), with layers, connections, build/deploy steps, the pipeline, five numbered runtime flows, the legend and a not-built list.
 
 ```
 Users (tutee · tutor · coordinator)
@@ -112,7 +118,7 @@ Backend: routes/ → services/ → models/ ; pipeline/
    │ sqlite3, ? placeholders, BEGIN IMMEDIATE
 Data: SQLite (/data/peerhours.db) + data/raw, data/processed
    │ HTTPS from the server, 5 s timeout, 12 h cache
-External: Nager.Date (live) · e-mail notices (simulated outbox)
+External: Nager.Date (live) · Xendit payments (test mode, or simulated) · e-mail notices (simulated outbox)
 ```
 
 ```
@@ -122,7 +128,7 @@ peerhours/
 ├── errors.py           custom exception tree
 ├── db/                 connect(), transaction(), schema.sql
 ├── models/             user.py, request.py (workflow), matching.py, subjects.py (recursion), hours.py
-├── services/           requests_service, tutors, subjects, users, hours_service, holidays, validation, text, timeutil, audit
+├── services/           requests_service, calendar, pricing, payments, xendit, tutors, subjects, users, hours_service, holidays, validation, text, timeutil, audit
 ├── routes/             api.py (REST), pages.py, helpers.py (role checks)
 ├── pipeline/           stage.py, acquire, validate, clean, process, store, serve, run.py
 ├── scripts/            seed.py, create_coordinator.py
@@ -219,6 +225,14 @@ Base path `/api`. JSON in and out. Every error has one shape: `{"error": "messag
 | DELETE | `/api/requests/:id` | Delete a pending request | none | `204` · `409` cancel it instead | tutee (owner) |
 | PUT | `/api/requests/:id/status` | Accept, decline, cancel, no-show, confirm, dispute, void | `{"status":"scheduled","note":""}` | `200 {"request":{…}}` · `403` role can't · `409` workflow can't | by role (see `ROLE_TRANSITIONS`) |
 | POST | `/api/requests/:id/log` | Log session minutes | `{"minutes":75,"notes":"…"}` | `201 {"request":{"status":"logged",…}}` | tutor (owner) |
+| GET | `/api/calendar?view=week&from=&to=&subject_id=&tutor_id=` | Calendar: days (holiday, closed reason, free-tutor count), 30-minute free slots with who is free until when (week view only), your sessions | none | `200 {"days":[{"date":"2026-12-25","holiday":"Araw ng Pasko","closed":"Closed: Araw ng Pasko"}],"slots":[{"date":"2026-12-21","label":"1:00 PM","tutors":[{"full_name":"…","free_until_label":"4:00 PM"}]}],"sessions":[…]}` · `400` range over 7 (week) or 42 (month) days | logged in |
+| GET | `/api/rate` | The hourly rate | none | `200 {"hourly_rate":150,"label":"₱150 an hour"}` | logged in |
+| PUT | `/api/rate` | Change the hourly rate (new requests only) | `{"hourly_rate":180}` | `200 {…}` · `400` outside ₱50–1,000 | coordinator |
+| POST | `/api/requests/:id/payments` | Open a checkout for a scheduled, unpaid session (amount is the saved price, never from the browser) | none | `201 {"payment_id":7,"amount":150,"mode":"xendit","checkout_url":"https://checkout-staging.xendit.co/…"}` · `409` not accepted yet or already paid | tutee (owner) |
+| POST | `/api/payments/:id/sync` | Ask Xendit whether it was paid (on return from the checkout) | none | `200 {"payment":{"status":"paid","channel":"GCASH",…}}` | tutee (owner), coordinator |
+| POST | `/api/payments/:id/simulate` | The simulated checkout's buttons (off while Xendit is set up) | `{"outcome":"paid"}` or `"failed"` | `200 {"payment":{"status":"paid",…}}` · `404` when Xendit is on | tutee (owner) |
+| GET | `/api/payments` | This month's takings, refunds to send, latest 25 payments | none | `200 {"collected_label":"₱3,075","refunds":[…],"recent":[…]}` | coordinator |
+| PUT | `/api/payments/:id/refunded` | Mark a refund as sent (the tutee gets a notice) | none | `200 {"payment":{"status":"refunded",…}}` · `409` not owed | coordinator |
 | GET | `/api/hours` | Own hours summary + log (tutor) or all tutors (coordinator) | none | `200 {"summary":{"display":"21 h 30 min","sessions":18,…}}` | tutor, coordinator |
 | GET | `/api/certificates` | Certificate list: tutors with confirmed hours | none | `200 {"tutors":[{"full_name":"…","display":"92 h 00 min","sessions":…}]}` | coordinator |
 | GET | `/api/users?role=&q=` | Accounts and counts per role | none | `200 {"users":[…],"counts":{"tutee":25,…}}` | coordinator |
@@ -238,7 +252,7 @@ Every POST and PUT is validated (`services/validation.py` → `Form`) and gives 
 | --- | --- | --- |
 | [Nager.Date](https://date.nager.at) `GET /api/v3/PublicHolidays/{year}/PH` | **Live** | Bookings on a holiday are refused ("Campus is closed on December 25 (Christmas Day)"); the pipeline rejects paper logs dated on holidays; the home page lists the next holidays. |
 | E-mail for match notices | **Simulated** | Notices (new request, accepted, declined, hours to confirm, disputes, cancellations) are written to the `outbox` table and shown on the coordinator's Outbox tab. Real sending needs a verified sender domain. |
-| Payments | **Not applicable** | Peer tutoring is free; the case lists no payments. |
+| [Xendit](https://xendit.co) `POST /v2/invoices`, `GET /v2/invoices/{id}` | **Test mode** (no real money) when `XENDIT_SECRET_KEY` is set; otherwise a **simulated** checkout | The tutee pays for an accepted session on Xendit's own checkout page, so card and e-wallet details never reach PeerHours. On the way back the server asks Xendit for the invoice and trusts only that answer (and only if the amount matches). No webhook is used: the Xendit account's one webhook address belongs to another app, and asking on return works even on `localhost`. Calls have a 10-second timeout; a failure is a `502` with a plain message and the attempt is marked failed. |
 
 How the holiday call is protected (`services/holidays.py`):
 
@@ -291,6 +305,7 @@ Copy `.env.example` to `.env`. `.env` is git-ignored; never commit it.
 | `HOLIDAY_API_URL` | `https://date.nager.at/api/v3/PublicHolidays` | Holiday API base URL |
 | `HOLIDAY_COUNTRY` | `PH` | Country code |
 | `HOLIDAY_API_TIMEOUT` | `5` | Seconds before the holiday call gives up |
+| `XENDIT_SECRET_KEY` | blank, or a `xnd_development_…` test key | Payments through Xendit's test mode. Blank = simulated checkout. Never commit a key. |
 
 ## 12. Database and sample data
 
@@ -310,6 +325,7 @@ erDiagram
     users ||--o{ session_logs : "tutor's hours"
     users ||--o{ audit_log : "actor"
     requests ||--o{ outbox : "notices"
+    requests ||--o{ payments : "paid for by"
     pipeline_runs ||--o{ pipeline_stage_runs : ""
     pipeline_runs ||--o{ pipeline_rejections : ""
 ```
@@ -331,6 +347,8 @@ erDiagram
 | availability | 84 |
 | requests | 58–79 (see below) |
 | session_logs | 320–377, incl. 22 imported by the pipeline |
+| payments | 45–55: every session past "scheduled" is paid, most upcoming scheduled ones, a few refunds; the demo tutee has one accepted session left to pay |
+| settings | 0 until the coordinator changes the rate (₱150 an hour by default) |
 | pipeline_runs / stage_runs / rejections | 1 / 6 / 11 |
 | audit_log, outbox | fill up as people use the system |
 
@@ -350,27 +368,274 @@ Every other sample account uses the same password as its role (e.g. `mae.rivera@
 
 ## 13. Testing
 
+All tests use the standard library's `unittest` (with `unittest.mock` for Nager.Date and Xendit), each on its own temporary database, so they never touch the real data or call a real API.
+
+**How to run them** (from the project folder, with `.venv` activated):
+
 ```bash
-python -m unittest discover -s tests -v 2> docs/test-results.txt
+python -m unittest discover -s tests -v                            # run and read the results on screen
+python -m unittest discover -s tests -v 2> docs/test-results.txt   # save the results to a file
+python -m unittest tests.test_payments -v                          # just one file
 ```
 
-(`unittest` prints its results to stderr, hence `2>`.) **178 tests, all passing:** [`docs/test-results.txt`](docs/test-results.txt).
+(`unittest` prints its results to stderr, hence `2>`.)
+
+**Results: 224 tests, all passing** (`Ran 224 tests … OK`). Full output below and in [`docs/test-results.txt`](docs/test-results.txt).
 
 ![Test run](docs/screenshots/test-results.png)
 
-| File | Covers |
-| --- | --- |
-| `test_pipeline.py` | every stage: positive, negative and boundary (e.g. 15 and 240 minutes pass, 14 and 241 fail; header-only file); failed stage → later stages skipped; running twice never double-counts |
-| `test_models.py` | User subclasses (overridden `home_path`/`describe`, inherited `check_password`, private hash); workflow table; each `MatchRule` (overridden `score`, inherited `describe`); recursion base cases; matching uses subject and schedule only; certificate from one confirmed minute |
-| `test_utils_and_exceptions.py` | `assertRaises` for **every** custom exception; time parsing, text cleaning, `Form` |
-| `test_holidays.py` | Nager.Date with `mock.patch`: success, cache, timeout, HTTP error, connection error, bad JSON, retry pause, fallback; booking on a holiday refused |
-| `test_api_auth_security.py` | sign-up, log-in, throttle, roles, pages; security headers, JSON 404/405/500, bad JSON, cross-site writes refused |
-| `test_api_requests.py` | the full workflow over HTTP; double booking, back-to-back, past/Sunday/too-far dates, campus hours, lengths; edit/delete; log-hours rules |
-| `test_transition_sweep.py` | **every** status change × every role through the real route (192 combinations) |
-| `test_api_roles.py` | one account as tutee and tutor: add a role, switch, log-in lands on the last role, refused cases (coordinator, unheld or duplicate role); never matched with yourself; no getting help while tutoring and no accepting while getting help; old databases get their roles |
-| `test_api_admin.py` | subjects CRUD and loop check, users (editing details, new password logs the person out everywhere, mismatched or taken values refused), hours and certificates, tutor profile rules; the seed meets the 20-per-role / 20-per-table rule with no double bookings |
+| File | Tests | Covers |
+| --- | ---: | --- |
+| `test_pipeline.py` | 24 | every stage: positive, negative and boundary (e.g. 15 and 240 minutes pass, 14 and 241 fail; header-only file); failed stage → later stages skipped; running twice never double-counts |
+| `test_models.py` | 32 | User subclasses (overridden `home_path`/`describe`, inherited `check_password`, private hash); workflow table; each `MatchRule` (overridden `score`, inherited `describe`); recursion base cases; matching uses subject and schedule only; certificate from one confirmed minute |
+| `test_utils_and_exceptions.py` | 17 | `assertRaises` for **every** custom exception; time parsing, text cleaning, `Form` |
+| `test_holidays.py` | 13 | Nager.Date with `mock.patch`: success, cache, timeout, HTTP error, connection error, bad JSON, retry pause, fallback; booking on a holiday refused |
+| `test_api_auth_security.py` | 25 | sign-up, log-in, throttle, roles, pages; security headers, JSON 404/405/500, bad JSON, cross-site writes refused |
+| `test_api_requests.py` | 30 | the full workflow over HTTP (request, accept, **pay**, log, confirm); double booking, back-to-back, past/Sunday/too-far dates, campus hours, lengths; edit/delete; log-hours rules |
+| `test_transition_sweep.py` | 1 | **every** status change × every role through the real route (192 combinations in one test) |
+| `test_api_roles.py` | 12 | one account as tutee and tutor: add a role, switch, log-in lands on the last role, refused cases (coordinator, unheld or duplicate role); never matched with yourself; no getting help while tutoring and no accepting while getting help; old databases get their roles |
+| `test_api_admin.py` | 24 | subjects CRUD and loop check, users (editing details, new password logs the person out everywhere, mismatched or taken values refused), hours and certificates, tutor profile rules; the seed meets the 20-per-role / 20-per-table rule with no double bookings |
+| `test_calendar.py` | 18 | cutting booked time out of free time (unit tests); free tutors per slot; booked, cancelled and your own sessions; Sundays, holidays (fixed list and API), past days, beyond the booking window; subject filter through prerequisite chains; tutor filter; month counts; who sees which sessions; bad ranges; log-in needed |
+| `test_payments.py` | 28 | price maths and rounding; price saved on the request and redone on edit; a new rate only for new requests; rate rules; simulated pay and fail; a newer checkout replaces an older one; who may pay and when; amount never from the browser; unpaid sessions can't be logged; cancel → refund due, no-show keeps it; refunds marked once; Xendit mode with `mock.patch` (checkout address, simulated page off, paid once, wrong amount refused, expired, paid after cancel, provider down → 502); older databases get prices |
 
 The same 10 contract tests also run against the AI version: `python -m unittest discover -s ai-slop -v` ([`docs/test-results-slop.txt`](docs/test-results-slop.txt)).
+
+<details>
+<summary><strong>Full output of <code>python -m unittest discover -s tests -v</code></strong> (224 tests)</summary>
+
+```text
+test_blank_password_keeps_the_old_one (test_api_admin.AccountManagementTests.test_blank_password_keeps_the_old_one) ... ok
+test_coordinator_changes_own_password_and_stays_logged_in (test_api_admin.AccountManagementTests.test_coordinator_changes_own_password_and_stays_logged_in) ... ok
+test_edit_name_email_program_and_year (test_api_admin.AccountManagementTests.test_edit_name_email_program_and_year) ... ok
+test_mismatched_missing_short_or_taken_values_are_refused (test_api_admin.AccountManagementTests.test_mismatched_missing_short_or_taken_values_are_refused) ... ok
+test_new_password_works_at_once_and_logs_the_person_out_everywhere (test_api_admin.AccountManagementTests.test_new_password_works_at_once_and_logs_the_person_out_everywhere) ... ok
+test_only_coordinators_manage_accounts (test_api_admin.AccountManagementTests.test_only_coordinators_manage_accounts) ... ok
+test_hours_certificates_and_outbox (test_api_admin.HoursApiTests.test_hours_certificates_and_outbox) ... ok
+test_tutees_cannot_see_hours (test_api_admin.HoursApiTests.test_tutees_cannot_see_hours) ... ok
+test_demo_log_ins_use_placeholder_names_no_one_else_has (test_api_admin.SeedTests.test_demo_log_ins_use_placeholder_names_no_one_else_has) ... ok
+test_seed_meets_the_sample_data_rules_and_can_run_twice (test_api_admin.SeedTests.test_seed_meets_the_sample_data_rules_and_can_run_twice) ... ok
+test_create_read_update_delete (test_api_admin.SubjectApiTests.test_create_read_update_delete) ... ok
+test_duplicate_code_is_a_conflict (test_api_admin.SubjectApiTests.test_duplicate_code_is_a_conflict) ... ok
+test_list_includes_prerequisite_chain (test_api_admin.SubjectApiTests.test_list_includes_prerequisite_chain) ... ok
+test_prerequisite_loop_is_refused (test_api_admin.SubjectApiTests.test_prerequisite_loop_is_refused) ... ok
+test_subject_used_by_sessions_cannot_be_deleted (test_api_admin.SubjectApiTests.test_subject_used_by_sessions_cannot_be_deleted) ... ok
+test_validation (test_api_admin.SubjectApiTests.test_validation) ... ok
+test_block_rules (test_api_admin.TutorProfileTests.test_block_rules) ... ok
+test_needs_at_least_one_existing_subject (test_api_admin.TutorProfileTests.test_needs_at_least_one_existing_subject) ... ok
+test_only_tutors_edit_profiles (test_api_admin.TutorProfileTests.test_only_tutors_edit_profiles) ... ok
+test_overlapping_blocks_are_refused (test_api_admin.TutorProfileTests.test_overlapping_blocks_are_refused) ... ok
+test_update_profile (test_api_admin.TutorProfileTests.test_update_profile) ... ok
+test_cannot_deactivate_yourself (test_api_admin.UserAdminTests.test_cannot_deactivate_yourself) ... ok
+test_deactivate_and_reactivate (test_api_admin.UserAdminTests.test_deactivate_and_reactivate) ... ok
+test_list_filter_and_counts (test_api_admin.UserAdminTests.test_list_filter_and_counts) ... ok
+test_deactivated_account_cannot_log_in_and_is_logged_out (test_api_auth_security.LoginTests.test_deactivated_account_cannot_log_in_and_is_logged_out) ... ok
+test_login_and_logout (test_api_auth_security.LoginTests.test_login_and_logout) ... ok
+test_missing_fields (test_api_auth_security.LoginTests.test_missing_fields) ... ok
+test_too_many_failures_are_throttled (test_api_auth_security.LoginTests.test_too_many_failures_are_throttled) ... ok
+test_wrong_password_and_unknown_email_get_the_same_message (test_api_auth_security.LoginTests.test_wrong_password_and_unknown_email_get_the_same_message) ... ok
+test_cannot_self_register_as_coordinator (test_api_auth_security.RegisterTests.test_cannot_self_register_as_coordinator) ... ok
+test_duplicate_email_is_a_conflict_ignoring_case (test_api_auth_security.RegisterTests.test_duplicate_email_is_a_conflict_ignoring_case) ... ok
+test_invisible_characters_are_stripped_from_names (test_api_auth_security.RegisterTests.test_invisible_characters_are_stripped_from_names) ... ok
+test_new_user_can_sign_up_and_is_logged_in (test_api_auth_security.RegisterTests.test_new_user_can_sign_up_and_is_logged_in) ... ok
+test_password_length_boundaries (test_api_auth_security.RegisterTests.test_password_length_boundaries) ... ok
+test_sql_in_a_name_is_stored_as_text (test_api_auth_security.RegisterTests.test_sql_in_a_name_is_stored_as_text) ... ok
+test_validation_lists_every_bad_field (test_api_auth_security.RegisterTests.test_validation_lists_every_bad_field) ... ok
+test_api_role_checks (test_api_auth_security.RoleAndPageTests.test_api_role_checks) ... ok
+test_login_next_parameter_only_allows_local_paths (test_api_auth_security.RoleAndPageTests.test_login_next_parameter_only_allows_local_paths) ... ok
+test_pages_redirect_visitors_to_login (test_api_auth_security.RoleAndPageTests.test_pages_redirect_visitors_to_login) ... ok
+test_pages_send_other_roles_to_their_own_home (test_api_auth_security.RoleAndPageTests.test_pages_send_other_roles_to_their_own_home) ... ok
+test_public_pages (test_api_auth_security.RoleAndPageTests.test_public_pages) ... ok
+test_body_that_is_not_json (test_api_auth_security.SecurityAndErrorFormatTests.test_body_that_is_not_json) ... ok
+test_cross_site_writes_are_refused (test_api_auth_security.SecurityAndErrorFormatTests.test_cross_site_writes_are_refused) ... ok
+test_health (test_api_auth_security.SecurityAndErrorFormatTests.test_health) ... ok
+test_security_headers (test_api_auth_security.SecurityAndErrorFormatTests.test_security_headers) ... ok
+test_unexpected_errors_become_a_plain_500 (test_api_auth_security.SecurityAndErrorFormatTests.test_unexpected_errors_become_a_plain_500) ... ok
+test_unknown_api_path_is_json_404 (test_api_auth_security.SecurityAndErrorFormatTests.test_unknown_api_path_is_json_404) ... ok
+test_unknown_page_is_an_html_404 (test_api_auth_security.SecurityAndErrorFormatTests.test_unknown_page_is_an_html_404) ... ok
+test_wrong_method_is_json_405 (test_api_auth_security.SecurityAndErrorFormatTests.test_wrong_method_is_json_405) ... ok
+test_back_to_back_sessions_are_fine (test_api_requests.BookingRuleTests.test_back_to_back_sessions_are_fine) ... ok
+test_campus_hours_boundaries (test_api_requests.BookingRuleTests.test_campus_hours_boundaries) ... ok
+test_cancelled_requests_free_the_slot (test_api_requests.BookingRuleTests.test_cancelled_requests_free_the_slot) ... ok
+test_duration_boundaries (test_api_requests.BookingRuleTests.test_duration_boundaries) ... ok
+test_past_sunday_and_far_future_dates (test_api_requests.BookingRuleTests.test_past_sunday_and_far_future_dates) ... ok
+test_search_says_at_once_when_you_already_have_a_session_then (test_api_requests.BookingRuleTests.test_search_says_at_once_when_you_already_have_a_session_then) ... ok
+test_topic_is_required_and_capped (test_api_requests.BookingRuleTests.test_topic_is_required_and_capped) ... ok
+test_tutee_cannot_be_in_two_sessions_at_once (test_api_requests.BookingRuleTests.test_tutee_cannot_be_in_two_sessions_at_once) ... ok
+test_tutor_cannot_be_double_booked (test_api_requests.BookingRuleTests.test_tutor_cannot_be_double_booked) ... ok
+test_tutor_not_qualified_for_the_subject (test_api_requests.BookingRuleTests.test_tutor_not_qualified_for_the_subject) ... ok
+test_cannot_edit_or_delete_once_answered (test_api_requests.EditDeleteTests.test_cannot_edit_or_delete_once_answered) ... ok
+test_delete_pending_request (test_api_requests.EditDeleteTests.test_delete_pending_request) ... ok
+test_edit_cannot_move_into_a_clash (test_api_requests.EditDeleteTests.test_edit_cannot_move_into_a_clash) ... ok
+test_other_tutees_requests_are_invisible (test_api_requests.EditDeleteTests.test_other_tutees_requests_are_invisible) ... ok
+test_tutee_edits_a_pending_request (test_api_requests.EditDeleteTests.test_tutee_edits_a_pending_request) ... ok
+test_cannot_accept_a_session_that_already_started (test_api_requests.LoggingHoursTests.test_cannot_accept_a_session_that_already_started) ... ok
+test_cannot_log_before_the_session_starts (test_api_requests.LoggingHoursTests.test_cannot_log_before_the_session_starts) ... ok
+test_cannot_log_twice (test_api_requests.LoggingHoursTests.test_cannot_log_twice) ... ok
+test_decline_needs_a_reason (test_api_requests.LoggingHoursTests.test_decline_needs_a_reason) ... ok
+test_logging_through_the_status_route_is_refused (test_api_requests.LoggingHoursTests.test_logging_through_the_status_route_is_refused) ... ok
+test_minutes_boundaries (test_api_requests.LoggingHoursTests.test_minutes_boundaries) ... ok
+test_no_show_only_after_start (test_api_requests.LoggingHoursTests.test_no_show_only_after_start) ... ok
+test_invalid_query (test_api_requests.MatchingEndpointTests.test_invalid_query) ... ok
+test_only_tutees_search (test_api_requests.MatchingEndpointTests.test_only_tutees_search) ... ok
+test_ranks_direct_tutor_above_prerequisite_tutor (test_api_requests.MatchingEndpointTests.test_ranks_direct_tutor_above_prerequisite_tutor) ... ok
+test_subject_nobody_tutors (test_api_requests.MatchingEndpointTests.test_subject_nobody_tutors) ... ok
+test_tutor_outside_their_free_time_is_left_out (test_api_requests.MatchingEndpointTests.test_tutor_outside_their_free_time_is_left_out) ... ok
+test_complete_workflow_counts_the_hours_once_confirmed (test_api_requests.WorkflowTests.test_complete_workflow_counts_the_hours_once_confirmed) ... ok
+test_coordinator_resolves_disputes (test_api_requests.WorkflowTests.test_coordinator_resolves_disputes) ... ok
+test_tutee_disputes_logged_hours (test_api_requests.WorkflowTests.test_tutee_disputes_logged_hours) ... ok
+test_coordinator_sees_both_roles_and_counts_them_once_each (test_api_roles.AddAndSwitchRoleTests.test_coordinator_sees_both_roles_and_counts_them_once_each) ... ok
+test_header_shows_a_switch_only_for_two_role_accounts (test_api_roles.AddAndSwitchRoleTests.test_header_shows_a_switch_only_for_two_role_accounts) ... ok
+test_log_in_lands_on_the_role_used_last (test_api_roles.AddAndSwitchRoleTests.test_log_in_lands_on_the_role_used_last) ... ok
+test_older_databases_get_each_account_its_role (test_api_roles.AddAndSwitchRoleTests.test_older_databases_get_each_account_its_role) ... ok
+test_signing_up_again_with_the_same_email_points_to_adding_the_role (test_api_roles.AddAndSwitchRoleTests.test_signing_up_again_with_the_same_email_points_to_adding_the_role) ... ok
+test_tutee_adds_tutor_role_then_switches_to_it (test_api_roles.AddAndSwitchRoleTests.test_tutee_adds_tutor_role_then_switches_to_it) ... ok
+test_tutor_can_add_the_tutee_role (test_api_roles.AddAndSwitchRoleTests.test_tutor_can_add_the_tutee_role) ... ok
+test_what_is_refused (test_api_roles.AddAndSwitchRoleTests.test_what_is_refused) ... ok
+test_a_tutor_busy_getting_help_is_left_out_of_other_matches (test_api_roles.SafetyRuleTests.test_a_tutor_busy_getting_help_is_left_out_of_other_matches) ... ok
+test_you_are_never_matched_with_yourself (test_api_roles.SafetyRuleTests.test_you_are_never_matched_with_yourself) ... ok
+test_you_cannot_accept_a_session_while_you_are_getting_help (test_api_roles.SafetyRuleTests.test_you_cannot_accept_a_session_while_you_are_getting_help) ... ok
+test_you_cannot_get_help_while_you_are_tutoring (test_api_roles.SafetyRuleTests.test_you_cannot_get_help_while_you_are_tutoring) ... ok
+test_a_tutees_own_session_hides_that_time (test_calendar.CalendarApiTests.test_a_tutees_own_session_hides_that_time) ... ok
+test_bad_ranges (test_calendar.CalendarApiTests.test_bad_ranges) ... ok
+test_booked_time_is_not_offered (test_calendar.CalendarApiTests.test_booked_time_is_not_offered) ... ok
+test_cancelled_sessions_free_the_time_again (test_calendar.CalendarApiTests.test_cancelled_sessions_free_the_time_again) ... ok
+test_free_tutors_per_slot (test_calendar.CalendarApiTests.test_free_tutors_per_slot) ... ok
+test_holiday_from_the_api_closes_the_day (test_calendar.CalendarApiTests.test_holiday_from_the_api_closes_the_day) ... ok
+test_log_in_needed (test_calendar.CalendarApiTests.test_log_in_needed) ... ok
+test_month_view_counts_free_tutors_without_slot_lists (test_calendar.CalendarApiTests.test_month_view_counts_free_tutors_without_slot_lists) ... ok
+test_past_days_and_days_past_the_booking_window_are_closed (test_calendar.CalendarApiTests.test_past_days_and_days_past_the_booking_window_are_closed) ... ok
+test_sessions_shown_to_each_person (test_calendar.CalendarApiTests.test_sessions_shown_to_each_person) ... ok
+test_subject_filter_includes_tutors_of_later_subjects (test_calendar.CalendarApiTests.test_subject_filter_includes_tutors_of_later_subjects) ... ok
+test_sunday_and_holidays_are_closed (test_calendar.CalendarApiTests.test_sunday_and_holidays_are_closed) ... ok
+test_tutor_filter (test_calendar.CalendarApiTests.test_tutor_filter) ... ok
+test_back_to_back_sessions_leave_no_gap (test_calendar.FreeIntervalTests.test_back_to_back_sessions_leave_no_gap) ... ok
+test_busy_time_is_cut_out (test_calendar.FreeIntervalTests.test_busy_time_is_cut_out) ... ok
+test_opening_time_trims_the_start (test_calendar.FreeIntervalTests.test_opening_time_trims_the_start) ... ok
+test_pieces_too_short_to_book_are_dropped (test_calendar.FreeIntervalTests.test_pieces_too_short_to_book_are_dropped) ... ok
+test_several_windows_and_no_busy (test_calendar.FreeIntervalTests.test_several_windows_and_no_busy) ... ok
+test_booking_on_a_holiday_is_refused (test_holidays.HolidayEndpointTests.test_booking_on_a_holiday_is_refused) ... ok
+test_endpoint_reports_the_fallback_with_a_friendly_message (test_holidays.HolidayEndpointTests.test_endpoint_reports_the_fallback_with_a_friendly_message) ... ok
+test_endpoint_with_a_working_api (test_holidays.HolidayEndpointTests.test_endpoint_with_a_working_api) ... ok
+test_year_out_of_range (test_holidays.HolidayEndpointTests.test_year_out_of_range) ... ok
+test_connection_error_raises (test_holidays.HolidayServiceTests.test_connection_error_raises) ... ok
+test_does_not_retry_right_after_a_failure (test_holidays.HolidayServiceTests.test_does_not_retry_right_after_a_failure) ... ok
+test_holiday_on (test_holidays.HolidayServiceTests.test_holiday_on) ... ok
+test_holidays_for_falls_back_to_fixed_dates (test_holidays.HolidayServiceTests.test_holidays_for_falls_back_to_fixed_dates) ... ok
+test_http_error_status_raises (test_holidays.HolidayServiceTests.test_http_error_status_raises) ... ok
+test_results_are_cached (test_holidays.HolidayServiceTests.test_results_are_cached) ... ok
+test_success_returns_local_names_and_uses_a_timeout (test_holidays.HolidayServiceTests.test_success_returns_local_names_and_uses_a_timeout) ... ok
+test_timeout_raises_holiday_service_error (test_holidays.HolidayServiceTests.test_timeout_raises_holiday_service_error) ... ok
+test_unreadable_or_unexpected_reply_raises (test_holidays.HolidayServiceTests.test_unreadable_or_unexpected_reply_raises) ... ok
+test_any_confirmed_minutes_earn_a_certificate (test_models.HoursTests.test_any_confirmed_minutes_earn_a_certificate) ... ok
+test_summary_has_no_ranking_levels (test_models.HoursTests.test_summary_has_no_ranking_levels) ... ok
+test_summary_splits_minutes_with_floor_division_and_modulo (test_models.HoursTests.test_summary_splits_minutes_with_floor_division_and_modulo) ... ok
+test_base_rule_must_be_overridden (test_models.MatchRuleTests.test_base_rule_must_be_overridden) ... ok
+test_describe_is_inherited_unchanged (test_models.MatchRuleTests.test_describe_is_inherited_unchanged) ... ok
+test_matcher_accepts_a_custom_rule_list (test_models.MatchRuleTests.test_matcher_accepts_a_custom_rule_list) ... ok
+test_matcher_breaks_ties_by_name (test_models.MatchRuleTests.test_matcher_breaks_ties_by_name) ... ok
+test_matcher_ranks_best_first_and_drops_ruled_out_tutors (test_models.MatchRuleTests.test_matcher_ranks_best_first_and_drops_ruled_out_tutors) ... ok
+test_matching_is_by_subject_and_schedule_only (test_models.MatchRuleTests.test_matching_is_by_subject_and_schedule_only) ... ok
+test_schedule_rule_needs_a_window_that_covers_the_whole_session (test_models.MatchRuleTests.test_schedule_rule_needs_a_window_that_covers_the_whole_session) ... ok
+test_schedule_rule_refuses_overlaps_but_allows_back_to_back (test_models.MatchRuleTests.test_schedule_rule_refuses_overlaps_but_allows_back_to_back) ... ok
+test_subject_rule_scores_by_distance_in_the_prerequisite_chain (test_models.MatchRuleTests.test_subject_rule_scores_by_distance_in_the_prerequisite_chain) ... ok
+test_base_case_cycle_stops (test_models.PrerequisiteRecursionTests.test_base_case_cycle_stops) ... ok
+test_base_case_no_prerequisite (test_models.PrerequisiteRecursionTests.test_base_case_no_prerequisite) ... ok
+test_chain_nearest_first (test_models.PrerequisiteRecursionTests.test_chain_nearest_first) ... ok
+test_covered_subjects_keeps_the_shortest_distance (test_models.PrerequisiteRecursionTests.test_covered_subjects_keeps_the_shortest_distance) ... ok
+test_would_create_cycle (test_models.PrerequisiteRecursionTests.test_would_create_cycle) ... ok
+test_check_password_is_inherited_by_every_role (test_models.UserClassTests.test_check_password_is_inherited_by_every_role) ... ok
+test_describe_is_overridden (test_models.UserClassTests.test_describe_is_overridden) ... ok
+test_from_row_builds_the_right_child_class (test_models.UserClassTests.test_from_row_builds_the_right_child_class) ... ok
+test_hash_password_salts_each_hash (test_models.UserClassTests.test_hash_password_salts_each_hash) ... ok
+test_home_path_is_overridden_per_role (test_models.UserClassTests.test_home_path_is_overridden_per_role) ... ok
+test_password_hash_is_private_and_never_serialized (test_models.UserClassTests.test_password_hash_is_private_and_never_serialized) ... ok
+test_permissions_differ_by_role (test_models.UserClassTests.test_permissions_differ_by_role) ... ok
+test_protected_first_name (test_models.UserClassTests.test_protected_first_name) ... ok
+test_unknown_role_falls_back_to_the_parent_class (test_models.UserClassTests.test_unknown_role_falls_back_to_the_parent_class) ... ok
+test_allowed_actions (test_models.WorkflowTests.test_allowed_actions) ... ok
+test_assert_transition_raises_permission_denied_for_the_wrong_role (test_models.WorkflowTests.test_assert_transition_raises_permission_denied_for_the_wrong_role) ... ok
+test_assert_transition_raises_transition_error_for_impossible_changes (test_models.WorkflowTests.test_assert_transition_raises_transition_error_for_impossible_changes) ... ok
+test_can_transition (test_models.WorkflowTests.test_can_transition) ... ok
+test_every_role_transition_is_also_a_workflow_transition (test_models.WorkflowTests.test_every_role_transition_is_also_a_workflow_transition) ... ok
+test_final_statuses_have_no_way_out (test_models.WorkflowTests.test_final_statuses_have_no_way_out) ... ok
+test_fresh_database_still_builds (test_payments.OldDatabaseTests.test_fresh_database_still_builds) ... ok
+test_requests_made_before_prices_get_one (test_payments.OldDatabaseTests.test_requests_made_before_prices_get_one) ... ok
+test_a_new_checkout_replaces_an_unfinished_one (test_payments.PayingTests.test_a_new_checkout_replaces_an_unfinished_one) ... ok
+test_bad_outcome (test_payments.PayingTests.test_bad_outcome) ... ok
+test_failed_checkout_can_be_tried_again (test_payments.PayingTests.test_failed_checkout_can_be_tried_again) ... ok
+test_only_scheduled_unpaid_sessions_can_be_paid (test_payments.PayingTests.test_only_scheduled_unpaid_sessions_can_be_paid) ... ok
+test_simulated_checkout_pays_the_saved_price (test_payments.PayingTests.test_simulated_checkout_pays_the_saved_price) ... ok
+test_tutee_sees_what_to_pay (test_payments.PayingTests.test_tutee_sees_what_to_pay) ... ok
+test_who_may_pay (test_payments.PayingTests.test_who_may_pay) ... ok
+test_cancelling_a_paid_session_owes_a_refund (test_payments.PaymentAndLoggingTests.test_cancelling_a_paid_session_owes_a_refund) ... ok
+test_cancelling_closes_an_open_checkout (test_payments.PaymentAndLoggingTests.test_cancelling_closes_an_open_checkout) ... ok
+test_coordinator_marks_refunds_sent (test_payments.PaymentAndLoggingTests.test_coordinator_marks_refunds_sent) ... ok
+test_no_show_keeps_the_payment (test_payments.PaymentAndLoggingTests.test_no_show_keeps_the_payment) ... ok
+test_overview_counts_this_months_payments (test_payments.PaymentAndLoggingTests.test_overview_counts_this_months_payments) ... ok
+test_unpaid_session_cannot_be_logged (test_payments.PaymentAndLoggingTests.test_unpaid_session_cannot_be_logged) ... ok
+test_new_rate_applies_to_new_requests_only (test_payments.PricingTests.test_new_rate_applies_to_new_requests_only) ... ok
+test_price_is_rate_times_length_rounded_to_the_peso (test_payments.PricingTests.test_price_is_rate_times_length_rounded_to_the_peso) ... ok
+test_rate_change_is_audited (test_payments.PricingTests.test_rate_change_is_audited) ... ok
+test_rate_rules (test_payments.PricingTests.test_rate_rules) ... ok
+test_request_saves_its_price_and_an_edit_reprices_it (test_payments.PricingTests.test_request_saves_its_price_and_an_edit_reprices_it) ... ok
+test_a_different_amount_is_not_accepted (test_payments.XenditModeTests.test_a_different_amount_is_not_accepted) ... ok
+test_checkout_is_xendits_page_and_the_return_address_is_ours (test_payments.XenditModeTests.test_checkout_is_xendits_page_and_the_return_address_is_ours) ... ok
+test_expired_invoice (test_payments.XenditModeTests.test_expired_invoice) ... ok
+test_paid_after_the_session_was_cancelled_becomes_a_refund (test_payments.XenditModeTests.test_paid_after_the_session_was_cancelled_becomes_a_refund) ... ok
+test_provider_down_is_a_502_and_the_attempt_is_marked_failed (test_payments.XenditModeTests.test_provider_down_is_a_502_and_the_attempt_is_marked_failed) ... ok
+test_return_checks_xendit_and_marks_it_paid_once (test_payments.XenditModeTests.test_return_checks_xendit_and_marks_it_paid_once) ... ok
+test_simulated_checkout_is_switched_off (test_payments.XenditModeTests.test_simulated_checkout_is_switched_off) ... ok
+test_someone_elses_payment_cant_be_checked (test_payments.XenditModeTests.test_someone_elses_payment_cant_be_checked) ... ok
+test_header_only_file_gives_zero_rows (test_pipeline.AcquireTests.test_header_only_file_gives_zero_rows) ... ok
+test_loads_holidays_and_notes_the_fallback (test_pipeline.AcquireTests.test_loads_holidays_and_notes_the_fallback) ... ok
+test_missing_column_fails_the_stage (test_pipeline.AcquireTests.test_missing_column_fails_the_stage) ... ok
+test_missing_file_fails_the_stage (test_pipeline.AcquireTests.test_missing_file_fails_the_stage) ... ok
+test_reads_rows_with_their_spreadsheet_row_numbers (test_pipeline.AcquireTests.test_reads_rows_with_their_spreadsheet_row_numbers) ... ok
+test_duplicates_are_rejected_and_point_to_the_first_copy (test_pipeline.CleanTests.test_duplicates_are_rejected_and_point_to_the_first_copy) ... ok
+test_normalises_values (test_pipeline.CleanTests.test_normalises_values) ... ok
+test_same_people_at_a_different_time_is_not_a_duplicate (test_pipeline.CleanTests.test_same_people_at_a_different_time_is_not_a_duplicate) ... ok
+test_failed_stage_marks_later_stages_skipped (test_pipeline.FullRunTests.test_failed_stage_marks_later_stages_skipped) ... ok
+test_full_run_logs_every_stage_and_rejection (test_pipeline.FullRunTests.test_full_run_logs_every_stage_and_rejection) ... ok
+test_pipeline_endpoints (test_pipeline.FullRunTests.test_pipeline_endpoints) ... ok
+test_running_twice_never_counts_hours_twice (test_pipeline.FullRunTests.test_running_twice_never_counts_hours_twice) ... ok
+test_the_real_sample_file_imports (test_pipeline.FullRunTests.test_the_real_sample_file_imports) ... ok
+test_process_computes_minutes_and_totals (test_pipeline.ProcessStoreServeTests.test_process_computes_minutes_and_totals) ... ok
+test_process_with_no_rows (test_pipeline.ProcessStoreServeTests.test_process_with_no_rows) ... ok
+test_serve_writes_the_hours_report (test_pipeline.ProcessStoreServeTests.test_serve_writes_the_hours_report) ... ok
+test_store_inserts_counted_paper_hours_and_skips_repeats (test_pipeline.ProcessStoreServeTests.test_store_inserts_counted_paper_hours_and_skips_repeats) ... ok
+test_process_must_be_overridden (test_pipeline.StageBaseTests.test_process_must_be_overridden) ... ok
+test_run_records_time_and_counts_even_when_a_stage_fails (test_pipeline.StageBaseTests.test_run_records_time_and_counts_even_when_a_stage_fails) ... ok
+test_a_person_cannot_log_hours_tutoring_themselves (test_pipeline.ValidateTests.test_a_person_cannot_log_hours_tutoring_themselves) ... ok
+test_each_bad_row_is_rejected_with_a_reason (test_pipeline.ValidateTests.test_each_bad_row_is_rejected_with_a_reason) ... ok
+test_good_row_passes (test_pipeline.ValidateTests.test_good_row_passes) ... ok
+test_one_bad_row_does_not_stop_the_others (test_pipeline.ValidateTests.test_one_bad_row_does_not_stop_the_others) ... ok
+test_session_length_boundaries (test_pipeline.ValidateTests.test_session_length_boundaries) ... ok
+test_every_transition_for_every_role (test_transition_sweep.TransitionSweepTests.test_every_transition_for_every_role) ... ok
+test_every_api_error_has_its_status_code (test_utils_and_exceptions.CustomExceptionTests.test_every_api_error_has_its_status_code) ... ok
+test_everything_shares_one_base_class (test_utils_and_exceptions.CustomExceptionTests.test_everything_shares_one_base_class) ... ok
+test_fields_are_included_when_present (test_utils_and_exceptions.CustomExceptionTests.test_fields_are_included_when_present) ... ok
+test_holiday_service_error (test_utils_and_exceptions.CustomExceptionTests.test_holiday_service_error) ... ok
+test_pipeline_errors (test_utils_and_exceptions.CustomExceptionTests.test_pipeline_errors) ... ok
+test_transition_error_is_a_conflict (test_utils_and_exceptions.CustomExceptionTests.test_transition_error_is_a_conflict) ... ok
+test_collects_one_message_per_field (test_utils_and_exceptions.FormTests.test_collects_one_message_per_field) ... ok
+test_id_list_removes_duplicates_with_a_set (test_utils_and_exceptions.FormTests.test_id_list_removes_duplicates_with_a_set) ... ok
+test_integer_rules (test_utils_and_exceptions.FormTests.test_integer_rules) ... ok
+test_non_object_body_is_rejected (test_utils_and_exceptions.FormTests.test_non_object_body_is_rejected) ... ok
+test_clean_payload_skips_passwords_and_goes_into_lists (test_utils_and_exceptions.TextTests.test_clean_payload_skips_passwords_and_goes_into_lists) ... ok
+test_clean_text_removes_invisible_characters_and_extra_spaces (test_utils_and_exceptions.TextTests.test_clean_text_removes_invisible_characters_and_extra_spaces) ... ok
+test_formatting (test_utils_and_exceptions.TimeTests.test_formatting) ... ok
+test_overlaps_is_exclusive_at_the_edges (test_utils_and_exceptions.TimeTests.test_overlaps_is_exclusive_at_the_edges) ... ok
+test_parse_date_rejects_impossible_dates (test_utils_and_exceptions.TimeTests.test_parse_date_rejects_impossible_dates) ... ok
+test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
+test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
+
+----------------------------------------------------------------------
+Ran 224 tests in 40.439s
+
+OK
+```
+
+</details>
 
 ## 14. Deployment
 
@@ -381,7 +646,7 @@ The same 10 contract tests also run against the AI version: `python -m unittest 
 | Build | `pip install -r requirements.txt` (Railway detects Python; `.python-version` = 3.12) |
 | Start | `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --preload` (`Procfile`) |
 | Volume | `peerhours-volume` mounted at `/data`; `DATABASE_PATH=/data/peerhours.db` |
-| Variables | every variable in `.env.example`, with `SESSION_COOKIE_SECURE=true` and a fresh `SECRET_KEY` |
+| Variables | every variable in `.env.example`, with `SESSION_COOKIE_SECURE=true`, a fresh `SECRET_KEY` and the Xendit test key |
 | Domain | https://peerhours.up.railway.app |
 
 On first start the empty database is seeded automatically. `--preload` makes this happen once, before the two workers start. Afterwards the whole user test (sign-up, matching, request, edit, delete, accept, coordinator views, pipeline run) was run in a real browser against the live URL.
@@ -407,7 +672,7 @@ On first start the empty database is seeded automatically. `--preload` makes thi
 | Accessibility | unlabeled inputs, emoji content, low contrast | labels, keyboard tabs, focus rings, live regions |
 | Responsiveness | `min-width: 1200px` | fluid, one column on phones |
 | Performance | data lost on restart; linear scans | indexed SQLite; cached API with timeout |
-| Tests | none; **1/10** contract tests pass | 178 unit tests; **10/10** contract tests pass |
+| Tests | none; **1/10** contract tests pass | 224 unit tests; **10/10** contract tests pass |
 | Documentation | none | this README, architecture page, pipeline docs |
 
 What the tests catch in the AI version: double bookings, past dates, Sundays, missing fields, 1000-minute sessions, hours counting with no tutee confirmation, anonymous booking, deleting other people's bookings, and the wrong error format. Details in [`ai-slop/README.md`](ai-slop/README.md).

@@ -89,6 +89,24 @@ test_a_tutor_busy_getting_help_is_left_out_of_other_matches (test_api_roles.Safe
 test_you_are_never_matched_with_yourself (test_api_roles.SafetyRuleTests.test_you_are_never_matched_with_yourself) ... ok
 test_you_cannot_accept_a_session_while_you_are_getting_help (test_api_roles.SafetyRuleTests.test_you_cannot_accept_a_session_while_you_are_getting_help) ... ok
 test_you_cannot_get_help_while_you_are_tutoring (test_api_roles.SafetyRuleTests.test_you_cannot_get_help_while_you_are_tutoring) ... ok
+test_a_tutees_own_session_hides_that_time (test_calendar.CalendarApiTests.test_a_tutees_own_session_hides_that_time) ... ok
+test_bad_ranges (test_calendar.CalendarApiTests.test_bad_ranges) ... ok
+test_booked_time_is_not_offered (test_calendar.CalendarApiTests.test_booked_time_is_not_offered) ... ok
+test_cancelled_sessions_free_the_time_again (test_calendar.CalendarApiTests.test_cancelled_sessions_free_the_time_again) ... ok
+test_free_tutors_per_slot (test_calendar.CalendarApiTests.test_free_tutors_per_slot) ... ok
+test_holiday_from_the_api_closes_the_day (test_calendar.CalendarApiTests.test_holiday_from_the_api_closes_the_day) ... ok
+test_log_in_needed (test_calendar.CalendarApiTests.test_log_in_needed) ... ok
+test_month_view_counts_free_tutors_without_slot_lists (test_calendar.CalendarApiTests.test_month_view_counts_free_tutors_without_slot_lists) ... ok
+test_past_days_and_days_past_the_booking_window_are_closed (test_calendar.CalendarApiTests.test_past_days_and_days_past_the_booking_window_are_closed) ... ok
+test_sessions_shown_to_each_person (test_calendar.CalendarApiTests.test_sessions_shown_to_each_person) ... ok
+test_subject_filter_includes_tutors_of_later_subjects (test_calendar.CalendarApiTests.test_subject_filter_includes_tutors_of_later_subjects) ... ok
+test_sunday_and_holidays_are_closed (test_calendar.CalendarApiTests.test_sunday_and_holidays_are_closed) ... ok
+test_tutor_filter (test_calendar.CalendarApiTests.test_tutor_filter) ... ok
+test_back_to_back_sessions_leave_no_gap (test_calendar.FreeIntervalTests.test_back_to_back_sessions_leave_no_gap) ... ok
+test_busy_time_is_cut_out (test_calendar.FreeIntervalTests.test_busy_time_is_cut_out) ... ok
+test_opening_time_trims_the_start (test_calendar.FreeIntervalTests.test_opening_time_trims_the_start) ... ok
+test_pieces_too_short_to_book_are_dropped (test_calendar.FreeIntervalTests.test_pieces_too_short_to_book_are_dropped) ... ok
+test_several_windows_and_no_busy (test_calendar.FreeIntervalTests.test_several_windows_and_no_busy) ... ok
 test_booking_on_a_holiday_is_refused (test_holidays.HolidayEndpointTests.test_booking_on_a_holiday_is_refused) ... ok
 test_endpoint_reports_the_fallback_with_a_friendly_message (test_holidays.HolidayEndpointTests.test_endpoint_reports_the_fallback_with_a_friendly_message) ... ok
 test_endpoint_with_a_working_api (test_holidays.HolidayEndpointTests.test_endpoint_with_a_working_api) ... ok
@@ -134,6 +152,34 @@ test_assert_transition_raises_transition_error_for_impossible_changes (test_mode
 test_can_transition (test_models.WorkflowTests.test_can_transition) ... ok
 test_every_role_transition_is_also_a_workflow_transition (test_models.WorkflowTests.test_every_role_transition_is_also_a_workflow_transition) ... ok
 test_final_statuses_have_no_way_out (test_models.WorkflowTests.test_final_statuses_have_no_way_out) ... ok
+test_fresh_database_still_builds (test_payments.OldDatabaseTests.test_fresh_database_still_builds) ... ok
+test_requests_made_before_prices_get_one (test_payments.OldDatabaseTests.test_requests_made_before_prices_get_one) ... ok
+test_a_new_checkout_replaces_an_unfinished_one (test_payments.PayingTests.test_a_new_checkout_replaces_an_unfinished_one) ... ok
+test_bad_outcome (test_payments.PayingTests.test_bad_outcome) ... ok
+test_failed_checkout_can_be_tried_again (test_payments.PayingTests.test_failed_checkout_can_be_tried_again) ... ok
+test_only_scheduled_unpaid_sessions_can_be_paid (test_payments.PayingTests.test_only_scheduled_unpaid_sessions_can_be_paid) ... ok
+test_simulated_checkout_pays_the_saved_price (test_payments.PayingTests.test_simulated_checkout_pays_the_saved_price) ... ok
+test_tutee_sees_what_to_pay (test_payments.PayingTests.test_tutee_sees_what_to_pay) ... ok
+test_who_may_pay (test_payments.PayingTests.test_who_may_pay) ... ok
+test_cancelling_a_paid_session_owes_a_refund (test_payments.PaymentAndLoggingTests.test_cancelling_a_paid_session_owes_a_refund) ... ok
+test_cancelling_closes_an_open_checkout (test_payments.PaymentAndLoggingTests.test_cancelling_closes_an_open_checkout) ... ok
+test_coordinator_marks_refunds_sent (test_payments.PaymentAndLoggingTests.test_coordinator_marks_refunds_sent) ... ok
+test_no_show_keeps_the_payment (test_payments.PaymentAndLoggingTests.test_no_show_keeps_the_payment) ... ok
+test_overview_counts_this_months_payments (test_payments.PaymentAndLoggingTests.test_overview_counts_this_months_payments) ... ok
+test_unpaid_session_cannot_be_logged (test_payments.PaymentAndLoggingTests.test_unpaid_session_cannot_be_logged) ... ok
+test_new_rate_applies_to_new_requests_only (test_payments.PricingTests.test_new_rate_applies_to_new_requests_only) ... ok
+test_price_is_rate_times_length_rounded_to_the_peso (test_payments.PricingTests.test_price_is_rate_times_length_rounded_to_the_peso) ... ok
+test_rate_change_is_audited (test_payments.PricingTests.test_rate_change_is_audited) ... ok
+test_rate_rules (test_payments.PricingTests.test_rate_rules) ... ok
+test_request_saves_its_price_and_an_edit_reprices_it (test_payments.PricingTests.test_request_saves_its_price_and_an_edit_reprices_it) ... ok
+test_a_different_amount_is_not_accepted (test_payments.XenditModeTests.test_a_different_amount_is_not_accepted) ... ok
+test_checkout_is_xendits_page_and_the_return_address_is_ours (test_payments.XenditModeTests.test_checkout_is_xendits_page_and_the_return_address_is_ours) ... ok
+test_expired_invoice (test_payments.XenditModeTests.test_expired_invoice) ... ok
+test_paid_after_the_session_was_cancelled_becomes_a_refund (test_payments.XenditModeTests.test_paid_after_the_session_was_cancelled_becomes_a_refund) ... ok
+test_provider_down_is_a_502_and_the_attempt_is_marked_failed (test_payments.XenditModeTests.test_provider_down_is_a_502_and_the_attempt_is_marked_failed) ... ok
+test_return_checks_xendit_and_marks_it_paid_once (test_payments.XenditModeTests.test_return_checks_xendit_and_marks_it_paid_once) ... ok
+test_simulated_checkout_is_switched_off (test_payments.XenditModeTests.test_simulated_checkout_is_switched_off) ... ok
+test_someone_elses_payment_cant_be_checked (test_payments.XenditModeTests.test_someone_elses_payment_cant_be_checked) ... ok
 test_header_only_file_gives_zero_rows (test_pipeline.AcquireTests.test_header_only_file_gives_zero_rows) ... ok
 test_loads_holidays_and_notes_the_fallback (test_pipeline.AcquireTests.test_loads_holidays_and_notes_the_fallback) ... ok
 test_missing_column_fails_the_stage (test_pipeline.AcquireTests.test_missing_column_fails_the_stage) ... ok
@@ -178,6 +224,6 @@ test_parse_time (test_utils_and_exceptions.TimeTests.test_parse_time) ... ok
 test_today_is_manila_time_even_when_the_server_is_on_utc (test_utils_and_exceptions.TimeTests.test_today_is_manila_time_even_when_the_server_is_on_utc) ... ok
 
 ----------------------------------------------------------------------
-Ran 178 tests in 30.492s
+Ran 224 tests in 40.439s
 
 OK

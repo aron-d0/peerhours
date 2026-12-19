@@ -41,7 +41,8 @@
           </select>
         </div>
       </div>
-      <p class="hint small muted">Monday to Saturday, 7:00 AM to 7:00 PM. No sessions on holidays.</p>
+      <p class="price-line" data-price data-rate="{{ hourly_rate }}" aria-live="polite"></p>
+      <p class="hint small muted">Monday to Saturday, 7:00 AM to 7:00 PM. No sessions on holidays. You pay after the tutor accepts{% if payment_mode == 'simulated' %} (simulated checkout on this server){% endif %}. See who is free when on the <a href="/calendar">calendar</a>.</p>
       <button class="btn" type="submit">Find tutors</button>
     </form>
     <div id="matches" aria-live="polite"></div>

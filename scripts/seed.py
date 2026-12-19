@@ -10,18 +10,22 @@ What it creates (dates are relative to the day it runs):
 - tutors' subjects and weekly free times
 - about 8 weeks of past sessions (mostly confirmed, some waiting,
   disputed, declined, cancelled, no-show) and 3 weeks of upcoming ones
+- a payment for every session that got past "scheduled" (the tutor
+  can only log a paid one), most upcoming scheduled ones, and a few
+  refunds for paid sessions that were then cancelled
 - earlier-term hours for tutors, so the certificate list has people on it
 - one pipeline run importing data/raw/paper_session_logs.csv
 """
 
 import random
 import sys
-from datetime import timedelta
+from datetime import date, timedelta
 
 from config import Config
 from db import connect, init_schema, transaction
 from models.user import User
 from services.holidays import holidays_for
+from services.pricing import DEFAULT_HOURLY_RATE, price_for
 from services.timeutil import today
 
 DEMO_PASSWORDS = {"tutee": "tutee1234", "tutor": "tutor1234", "coordinator": "coord1234"}
@@ -134,8 +138,8 @@ WINDOW_CHOICES = (
     (4, 13 * 60, 17 * 60), (5, 8 * 60, 12 * 60), (0, 8 * 60, 10 * 60), (5, 13 * 60, 16 * 60),
 )
 
-TABLES = ("pipeline_rejections", "pipeline_stage_runs", "pipeline_runs", "outbox", "audit_log", "session_logs",
-          "requests", "availability", "tutor_subjects", "subjects", "user_roles", "users")
+TABLES = ("pipeline_rejections", "pipeline_stage_runs", "pipeline_runs", "outbox", "audit_log", "payments", "settings",
+          "session_logs", "requests", "availability", "tutor_subjects", "subjects", "user_roles", "users")
 
 
 def _people(rng, count, used):
@@ -217,6 +221,7 @@ def seed(conn, *, run_import=True, quiet=True):
         conn.execute("UPDATE users SET bio = ? WHERE id = ?", ("4th-year CS. Patient with beginners; bring your code and error messages.", ids["tutor"][0]))
 
         _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, holiday_dates)
+        _seed_payments(conn)
         _seed_earlier_terms(conn, rng, ids["tutor"], tutor_subjects, subject_ids, ids["tutee"])
 
     if run_import:
@@ -253,10 +258,11 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
         topic = topic[0].upper() + topic[1:]  # not .capitalize(): it would turn "JSON" into "json"
         request_id = conn.execute(
             """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes,
-                                     status, status_note, match_score, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                     status, status_note, match_score, price, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (tutee, tutor, subject_ids[subject_code], topic, day.isoformat(), start, duration, status, note,
-             rng.randint(60, 100), f"{day - timedelta(days=rng.randint(2, 6))} 09:00:00", f"{day} 18:00:00"),
+             rng.randint(60, 100), price_for(duration, DEFAULT_HOURLY_RATE),
+             f"{day - timedelta(days=rng.randint(2, 6))} 09:00:00", f"{day} 18:00:00"),
         ).lastrowid
         for person in (tutee, tutor):
             busy.setdefault((person, day), []).append((start, start + duration))
@@ -306,9 +312,10 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
             note = {"declined": "I have a quiz that day, sorry.", "cancelled": "Class schedule changed."}.get(status, "")
             book(tutee, tutor, day, start, duration, status, note)
 
-    # Make sure the demo tutee always has something waiting for them to confirm,
-    # and the demo tutor something to accept, whatever the random draw gave.
-    for status, days_ago in (("logged", 2), ("pending", -3)):
+    # Make sure the demo tutee always has something waiting for them to confirm
+    # and an accepted session to pay for, and the demo tutor something to
+    # accept, whatever the random draw gave.
+    for status, days_ago in (("logged", 2), ("pending", -3), ("scheduled", -4)):
         day = today() - timedelta(days=days_ago)
         while day.weekday() == 6 or day.isoformat() in holiday_dates or day == today():
             day += timedelta(days=1 if days_ago < 0 else -1)
@@ -316,6 +323,40 @@ def _seed_sessions(conn, rng, ids, tutor_subjects, tutor_windows, subject_ids, h
             if free(demo_tutee, day, start, start + 60) and free(demo_tutor, day, start, start + 60):
                 book(demo_tutee, demo_tutor, day, start, 60, status)
                 break
+
+
+def _seed_payments(conn):
+    """Payments that match each session's story. Its own random generator,
+    so adding payments didn't change any of the sessions drawn above."""
+    rng = random.Random(150)
+    rows = conn.execute("SELECT id, tutee_id, status, session_date, start_minute, price, created_at FROM requests ORDER BY id").fetchall()
+    demo_tutee = conn.execute("SELECT id FROM users WHERE email = ?", (DEMO_ACCOUNTS[0][2],)).fetchone()[0]
+    # The demo tutee's last accepted session stays unpaid, so the Pay button is there to show.
+    to_pay = max((r["id"] for r in rows if r["tutee_id"] == demo_tutee and r["status"] == "scheduled"), default=None)
+    for number, row in enumerate(rows, start=1):
+        status = row["status"]
+        if row["id"] == to_pay:
+            continue
+        if status in ("logged", "confirmed", "disputed", "voided", "no_show"):
+            outcome = "paid"  # logging needs a paid session; a no-show tutee isn't refunded
+        elif status == "scheduled":
+            outcome = "paid" if rng.random() < 0.6 else None  # some still to pay
+        elif status == "cancelled":
+            outcome = rng.choice(("refund_due", "refunded", None))  # cancelled after or before paying
+        else:
+            outcome = None  # pending or declined: nothing to pay yet
+        if outcome is None:
+            continue
+        # Paid a day or two before the session, like most tutees do, and
+        # never later than yesterday, so no payment is stamped in the future.
+        session_day = date.fromisoformat(row["session_date"])
+        paid_day = min(session_day - timedelta(days=rng.randint(1, 2)), today() - timedelta(days=1))
+        paid_at = f"{paid_day.isoformat()} {rng.randint(8, 21):02d}:{rng.randint(0, 59):02d}:00"
+        conn.execute(
+            """INSERT INTO payments (request_id, amount, status, provider, reference_no, channel, created_at, paid_at, updated_at)
+               VALUES (?, ?, ?, 'simulated', ?, ?, ?, ?, ?)""",
+            (row["id"], row["price"], outcome, f"PH-SEED-{number:04d}", rng.choice(("GCASH", "GCASH", "PAYMAYA", "QRPH")), paid_at, paid_at, paid_at),
+        )
 
 
 def _seed_earlier_terms(conn, rng, tutor_ids, tutor_subjects, subject_ids, tutee_ids):

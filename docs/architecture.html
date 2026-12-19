@@ -33,9 +33,9 @@
       <li class="layer">
         <h3>1 · Users</h3>
         <div class="boxes">
-          <div class="box live"><strong>Tutee</strong><span>requests help, confirms hours; the same account may also tutor</span></div>
+          <div class="box live"><strong>Tutee</strong><span>requests help, pays once accepted, confirms hours; may also tutor</span></div>
           <div class="box live"><strong>Peer tutor</strong><span>accepts, logs hours, sets free times</span></div>
-          <div class="box live"><strong>Coordinator</strong><span>hours, certificates, disputes, subjects, imports</span></div>
+          <div class="box live"><strong>Coordinator</strong><span>hours, certificates, disputes, payments and refunds, rate, subjects, imports</span></div>
         </div>
       </li>
       <li class="arrow">HTTPS (browser, phone or desktop)</li>
@@ -50,8 +50,8 @@
       <li class="layer">
         <h3>3 · Frontend</h3>
         <div class="boxes">
-          <div class="box live"><strong>Jinja templates</strong><span>home, log-in, dashboards per role, pipeline, compare</span></div>
-          <div class="box live"><strong>Vanilla JS</strong><span>ui.js fetch helper, dialogs, toasts; one script per page</span></div>
+          <div class="box live"><strong>Jinja templates</strong><span>home, log-in, dashboards per role, calendar, checkout, pipeline, compare</span></div>
+          <div class="box live"><strong>Vanilla JS</strong><span>ui.js fetch helper, dialogs, toasts; one script per page (calendar.js draws the week and month views)</span></div>
           <div class="box live"><strong>CSS</strong><span>self-hosted fonts, light/dark, phone layout</span></div>
         </div>
       </li>
@@ -60,7 +60,7 @@
         <h3>4 · Backend (Python 3 / Flask)</h3>
         <div class="boxes">
           <div class="box live"><strong>routes/</strong><span>api.py (REST), pages.py, role checks</span></div>
-          <div class="box live"><strong>services/</strong><span>requests, tutors, subjects, users, hours, holidays, validation</span></div>
+          <div class="box live"><strong>services/</strong><span>requests, calendar, pricing, payments, xendit, tutors, subjects, users, hours, holidays, validation</span></div>
           <div class="box live"><strong>models/</strong><span>User classes, workflow table, MatchRule classes, hours summary</span></div>
           <div class="box live"><strong>pipeline/</strong><span>6 stages + run.py (CLI and coordinator button)</span></div>
         </div>
@@ -69,17 +69,17 @@
       <li class="layer">
         <h3>5 · Data</h3>
         <div class="boxes">
-          <div class="box live"><strong>SQLite</strong><span>users, user_roles, subjects, tutor_subjects, availability, requests, session_logs, audit_log, outbox, pipeline_*</span></div>
+          <div class="box live"><strong>SQLite</strong><span>users, user_roles, subjects, tutor_subjects, availability, requests (with price), payments, settings, session_logs, audit_log, outbox, pipeline_*</span></div>
           <div class="box live"><strong>Files</strong><span>data/raw/paper_session_logs.csv in, data/processed/*.json|csv out</span></div>
         </div>
       </li>
-      <li class="arrow">HTTPS from the backend only · 5 s timeout · 12 h cache</li>
+      <li class="arrow">HTTPS from the backend only · Nager.Date: 5 s timeout, 12 h cache · Xendit: 10 s timeout</li>
       <li class="layer">
         <h3>6 · External services</h3>
         <div class="boxes">
           <div class="box live"><strong>Nager.Date API</strong><span>PH public holidays: blocks bookings, rejects paper logs</span></div>
           <div class="box simulated"><strong>E-mail notices</strong><span>written to the outbox table, shown to coordinators</span></div>
-          <div class="box inactive"><strong>Payments</strong><span>not needed for this case (no fees)</span></div>
+          <div class="box live"><strong>Xendit (test mode)</strong><span>hosted checkout: GCash, Maya, QR Ph, cards; no real money. Simulated checkout when no key is set</span></div>
         </div>
       </li>
     </ol>
@@ -133,7 +133,26 @@
         </ol>
       </article>
       <article>
-        <h3>Flow C · Importing the paper logbook</h3>
+        <h3>Flow C · Paying for a session</h3>
+        <ol>
+          <li>The price was saved on the request: rate × length, rounded to the peso (<code>price_for</code>).</li>
+          <li>Tutor accepts → the tutee sees <strong>Pay ₱150</strong> → <code>POST /api/requests/:id/payments</code>.</li>
+          <li>Server makes a Xendit invoice for the saved price (never an amount from the browser) and sends the tutee to Xendit's page.</li>
+          <li>Back on <code>/tutee?payment=:id</code> → <code>POST /api/payments/:id/sync</code> asks Xendit; <em>PAID</em> with the right amount → paid, once.</li>
+          <li>Only then can the tutor log hours. Cancelled after paying → <em>refund due</em> → coordinator marks it refunded.</li>
+        </ol>
+      </article>
+      <article>
+        <h3>Flow D · The general calendar</h3>
+        <ol>
+          <li><code>GET /api/calendar?view=week&amp;from&amp;to</code> (filters: subject, tutor).</li>
+          <li>For each day: Sunday, holiday (<strong>Nager.Date</strong>), past or beyond 60 days → closed.</li>
+          <li>Otherwise each tutor's weekly free blocks minus pending/scheduled sessions (<code>free_intervals</code>), cut into 30-minute slots.</li>
+          <li>The page draws the grid; a free slot's <strong>Request</strong> opens the tutee form already filled in, where the usual checks run again.</li>
+        </ol>
+      </article>
+      <article>
+        <h3>Flow E · Importing the paper logbook</h3>
         <ol>
           <li>Coordinator clicks “Run the pipeline” (or <code>python -m pipeline.run</code>).</li>
           <li>Each stage's <code>run()</code> times it and counts records in/out; bad rows are logged with a reason.</li>
@@ -149,7 +168,7 @@
       <li><span class="dot planned"></span>Hours summary as a CSV download for the coordinator, using Python's <code>csv</code> module as the pipeline already does.</li>
       <li><span class="dot planned"></span>A reminder the day before each session, added to the outbox like the request notices already are.</li>
       <li><span class="dot planned"></span>Search tutors by name on the tutee dashboard, filtering the list already loaded.</li>
-      <li><span class="dot inactive"></span>Payments: peer tutoring is free, so none are needed.</li>
+      <li><span class="dot planned"></span>Sending refunds through Xendit's payout API instead of the coordinator marking them done by hand.</li>
     </ul>
   </section>
 </main>

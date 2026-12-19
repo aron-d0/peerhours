@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS requests (
     status           TEXT    NOT NULL DEFAULT 'pending',
     status_note      TEXT    NOT NULL DEFAULT '',
     match_score      INTEGER,
+    price            INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
     created_at       TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at       TEXT    NOT NULL DEFAULT (datetime('now'))
 );
@@ -121,6 +122,42 @@ CREATE TABLE IF NOT EXISTS outbox (
     body       TEXT NOT NULL,
     request_id INTEGER REFERENCES requests(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Payments for tutoring sessions. A tutee pays once the tutor accepts.
+-- Amounts are whole pesos and always copied from requests.price on the
+-- server, never taken from the browser.
+--   pending     checkout opened, not paid yet
+--   paid        money received (Xendit test mode or the simulated checkout)
+--   failed      the checkout was refused or abandoned
+--   expired     a newer checkout replaced it, or Xendit let it lapse
+--   refund_due  paid, then the session was cancelled: the coordinator owes it back
+--   refunded    the coordinator marked the refund as done
+CREATE TABLE IF NOT EXISTS payments (
+    id                  INTEGER PRIMARY KEY,
+    request_id          INTEGER NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+    amount              INTEGER NOT NULL CHECK (amount > 0),
+    status              TEXT    NOT NULL DEFAULT 'pending'
+                        CHECK (status IN ('pending', 'paid', 'failed', 'expired', 'refund_due', 'refunded')),
+    provider            TEXT    NOT NULL CHECK (provider IN ('xendit', 'simulated')),
+    reference_no        TEXT    NOT NULL UNIQUE,
+    provider_invoice_id TEXT,
+    checkout_url        TEXT,
+    channel             TEXT,
+    created_at          TEXT    NOT NULL,
+    paid_at             TEXT,
+    updated_at          TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payments_request ON payments (request_id);
+-- A session is paid for at most once, whatever happens next.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_one_paid ON payments (request_id)
+    WHERE status IN ('paid', 'refund_due', 'refunded');
+
+-- Settings the coordinator can change (for now only the hourly rate).
+CREATE TABLE IF NOT EXISTS settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 -- Processing pipeline run log: one row per run, one per stage, one per rejected row.

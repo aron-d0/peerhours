@@ -322,5 +322,5 @@
     initCounters();
   });
 
-  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs, timeSelect, setTime, actionError };
+  window.PH = { api, toast, confirmDialog, showErrors, clearErrors, busy, el, dateParts, formToObject, initTabs, timeSelect, setTime, actionError, clock, label };
 })();

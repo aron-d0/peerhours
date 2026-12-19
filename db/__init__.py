@@ -28,7 +28,25 @@ def connect(path):
 
 
 def init_schema(conn):
+    _add_missing_columns(conn)
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
+def _add_missing_columns(conn):
+    """Bring a database made by an older version up to date.
+
+    CREATE TABLE IF NOT EXISTS never changes a table that already exists,
+    so a column added later has to be added by hand. Sessions booked
+    before prices existed get the price they would have had at the
+    default rate (150 pesos an hour), rounded to the nearest peso.
+    """
+    has_requests = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'requests'").fetchone()
+    if not has_requests:
+        return
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(requests)")}
+    if "price" not in columns:
+        conn.execute("ALTER TABLE requests ADD COLUMN price INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0)")
+        conn.execute("UPDATE requests SET price = (duration_minutes * 150 + 30) / 60")
 
 
 def get_db():

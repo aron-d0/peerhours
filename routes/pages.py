@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from models.request import BOOK_AHEAD_DAYS, CAMPUS_CLOSE, CAMPUS_OPEN, DURATION_MAX, DURATION_MIN, DURATION_STEP
 from pipeline.run import STAGES, last_run
-from services import hours_service, subjects, users
+from services import hours_service, payments, pricing, subjects, users
 from services.timeutil import format_clock, format_time, today
 
 from .helpers import page_login_required
@@ -35,6 +35,7 @@ def home():
         counts=counts,
         subject_count=query_one(conn, "SELECT COUNT(*) AS n FROM subjects")["n"],
         total_hours=total_minutes // 60,
+        rate_label=pricing.rate_info(conn)["label"],
     )
 
 
@@ -73,6 +74,8 @@ def tutee():
         # Start times the campus allows, every 15 minutes, so nobody has to type a time.
         start_times=[(format_clock(m), format_time(m)) for m in range(CAMPUS_OPEN, CAMPUS_CLOSE - DURATION_MIN + 1, 15)],
         durations=range(DURATION_MIN, DURATION_MAX + 1, DURATION_STEP),
+        hourly_rate=pricing.hourly_rate(get_db()),
+        payment_mode=payments.mode(),
     )
 
 
@@ -86,6 +89,20 @@ def tutor():
 @page_login_required("coordinator")
 def coordinator():
     return render_template("coordinator.html")
+
+
+@pages.get("/calendar")
+@page_login_required()
+def general_calendar():
+    return render_template("calendar.html", today=today().isoformat())
+
+
+@pages.get("/pay/<int:payment_id>")
+@page_login_required("tutee")
+def simulated_checkout(payment_id):
+    """Stands in for Xendit's checkout page when no Xendit key is set."""
+    payment = payments.checkout(get_db(), g.user, payment_id)
+    return render_template("pay.html", payment=payment)
 
 
 @pages.get("/certificate/<int:tutor_id>")

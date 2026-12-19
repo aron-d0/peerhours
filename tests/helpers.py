@@ -98,19 +98,36 @@ class AppTestCase(unittest.TestCase):
             self.conn.execute("INSERT INTO availability (tutor_id, weekday, start_minute, end_minute) VALUES (?, ?, ?, ?)", (self.tutor, weekday, 8 * 60, 17 * 60))
             self.conn.execute("INSERT INTO availability (tutor_id, weekday, start_minute, end_minute) VALUES (?, ?, ?, ?)", (self.tutor2, weekday, 13 * 60, 17 * 60))
 
-    def insert_request(self, status="pending", day=None, start=9 * 60, duration=60, tutee=None, tutor=None, subject=None, logged_minutes=None):
+    def insert_request(self, status="pending", day=None, start=9 * 60, duration=60, tutee=None, tutor=None, subject=None, logged_minutes=None, paid=None):
+        """A request straight into the database. Past "pending", it is paid
+        (as it would be in real use) unless the test passes paid=False."""
         day = day or next_open_day()
         request_id = self.conn.execute(
-            """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes, status)
-               VALUES (?, ?, ?, 'Help with linked lists', ?, ?, ?, ?)""",
-            (tutee or self.tutee, tutor or self.tutor, subject or self.cc103, day.isoformat(), start, duration, status),
+            """INSERT INTO requests (tutee_id, tutor_id, subject_id, topic, session_date, start_minute, duration_minutes, status, price)
+               VALUES (?, ?, ?, 'Help with linked lists', ?, ?, ?, ?, ?)""",
+            (tutee or self.tutee, tutor or self.tutor, subject or self.cc103, day.isoformat(), start, duration, status, (duration * 150 + 30) // 60),
         ).lastrowid
+        if paid is None:
+            paid = status in ("scheduled", "logged", "confirmed", "disputed", "voided", "no_show")
+        if paid:
+            self.add_payment(request_id, "paid")
         if logged_minutes is not None or status in ("logged", "confirmed", "disputed", "voided"):
             self.conn.execute(
                 "INSERT INTO session_logs (request_id, tutor_id, tutee_id, subject_id, session_date, minutes, counted) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (request_id, tutor or self.tutor, tutee or self.tutee, subject or self.cc103, day.isoformat(), logged_minutes or duration, 1 if status == "confirmed" else 0),
             )
         return request_id
+
+    def add_payment(self, request_id, status="paid", provider="simulated"):
+        amount = self.conn.execute("SELECT price FROM requests WHERE id = ?", (request_id,)).fetchone()[0]
+        return self.conn.execute(
+            """INSERT INTO payments (request_id, amount, status, provider, reference_no, created_at, paid_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, '2026-12-01 09:00:00', '2026-12-01 09:00:00', '2026-12-01 09:00:00')""",
+            (request_id, amount, status, provider, f"PH-TEST-{request_id}-{status}"),
+        ).lastrowid
+
+    def payment_status(self, payment_id):
+        return self.conn.execute("SELECT status FROM payments WHERE id = ?", (payment_id,)).fetchone()[0]
 
     # ---- HTTP helpers ------------------------------------------------------
     def login(self, email, password=PASSWORD):
